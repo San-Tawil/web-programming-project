@@ -1,5 +1,39 @@
 # Changelog
 
+## 2026-11-29 — Backend setup and login
+
+**Author** Melissa Mourad
+
+- Set up the backend using Node.js and Express.
+- Added middleware for logging, error handling and JWT authentication.
+- Added password verification and JWT generation functions.
+- Configured environment variables and Swagger documentation.
+- Started implementing the login endpoint. Database integration is still pending.
+
+## 2026-11-13 — Code comments
+
+**Author** Melissa Mourad
+
+- Added comments to `Login.jsx`, `OpportunityDetailsPage.jsx`, `VolunteerDashboard.jsx`, `OrganizationDashboard.jsx`, and `HomePage.jsx` to explain the main functionality and code sections.
+
+## 2026-11-10 — Login sessions, dashboard improvements, and opportunity details
+
+**Author** Melissa Mourad
+
+- Improved login validation and error handling.
+- Implemented session management using localStorage and sessionStorage to preserve the logged-in user's profile after refreshing the page.
+- Implemented Remember me to keep users logged in across browser sessions and remember their email when selected.
+- Added a red Log out option to the dashboard profile dropdown, which clears the login session and redirects users to the homepage.
+- Updated navigation to redirect logged-in users to their corresponding dashboard when accessing the homepage.
+- Created DashboardNav.jsx as a reusable dashboard header and integrated it into DashboardLayout.jsx and the Opportunity Details page without the sidebar controls.
+- Redesigned the Opportunity Details page to match the website's styling, with different layouts and navigation depending on whether it is accessed from the public website or a dashboard.
+- Added back navigation from opportunity details to the appropriate dashboard section or public Opportunities page.
+- Fixed dashboard scrolling issues after login or registration.
+- Replaced the old expandable View details dropdowns in the volunteer dashboard's My Shifts and My Applications sections with links to the full Opportunity Details page.
+- Added confirmation dialogs for canceling shift reservations and withdrawing applications.
+- Added links from the organization dashboard to view shift, opportunity, and completed shift details.
+- Updated the Opportunity Details page to display the relevant information and available actions based on the listing type (shift, opportunity, or completed shift) and user role.
+
 ## 2026-11-10 — Signup, volunteer profiles, and homepage updates
 
 **Author** Hassan El-Tawil
@@ -17,6 +51,15 @@
 - Improved visible keyboard focus and dashboard focus after navigation. Routed role-specific login links to the working login form, added a recovery link on missing pages, and announced demo contact submissions to screen readers.
 - Fixed rendering for About and Contact us, restored scrolling on opportunity details opened from the dashboard, removed the dashboard demo role switch, and made the sidebar logo circular with a fixed size.
 
+## 2026-11-09 — Login page and initial Opportunity Details implementation
+
+**Author** Melissa Mourad
+
+- Implemented the Login page using React and Tailwind CSS, including the login form, password visibility toggle, Remember me checkbox, and light/dark mode styling consistent with AidConnect's design.
+- Started implementing `OpportunityDetailsPage.jsx` to display detailed information about individual volunteering opportunities.
+- Added the `/opportunities/:id` route and linked opportunity cards to their corresponding details pages.
+- Connected the Opportunity Details page to the existing demo opportunity data.
+- Created the initial Opportunity Details layout, displaying the title, cause, description, location, and time when available, along with navigation back to the Opportunities page.
 
 ## 2026-11-08 — Separate opportunities and shifts
 
