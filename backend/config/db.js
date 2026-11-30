@@ -1,10 +1,10 @@
-import {MongoClient} from 'mongodb';
+import mongoose from 'mongoose';
 
 export let db;
 
-export const connectDB=async()=>{
-    const client=new MongoClient(process.env.MONGO_URI);
-    await client.connect();
-    db=client.db();
-    console.log('MongoDB connected');
-};
+export async function connectDB() {
+  await mongoose.connect(process.env.MONGO_URI);
+  // Login continues to use the native users collection through the same client.
+  db = mongoose.connection.db;
+  console.log('MongoDB connected');
+}
