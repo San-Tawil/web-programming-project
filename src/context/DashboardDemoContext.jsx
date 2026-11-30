@@ -153,6 +153,7 @@ export function DashboardDemoProvider({ children }) {
         phone: nextAccount.phone,
         website: nextAccount.website,
         location: nextAccount.location,
+        token: nextAccount.token,
       };
 
       const storage = rememberMe ? localStorage : sessionStorage;

@@ -1,74 +1,84 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Container from '../components/Container.jsx';
-
-import { findAccount, matchesPassword } from '../data/mockAccounts.js';
 import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
 import volunteerPhoto from '../assets/photos/community-gardening.webp';
 import { Eye, EyeOff } from 'lucide-react';
 import logo from '../assets/brand/aidconnect-logo.webp';
 
-const rememberedEmailKey = 'aidconnect-remembered-email';
+const rememberedEmailKey='aidconnect-remembered-email';
 
-export default function Login() {
-    const navigate = useNavigate();
-    const location = useLocation();
-    const from = location.state?.from;
-    const { selectAccount } = useDashboardDemo();
+export default function Login(){
+    const navigate=useNavigate();
+    const location=useLocation();
+    const from=location.state?.from;
+    const {selectAccount}=useDashboardDemo();
 
     //Fill in the email if the user chose 'Remember me' before
-    const [email, setEmail] = useState(
-        () => localStorage.getItem(rememberedEmailKey) || ''
+    const [email,setEmail]=useState(
+        ()=>localStorage.getItem(rememberedEmailKey) || ''
     );
-    const [password, setPassword] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [rememberMe, setRememberMe] = useState(
-        () => localStorage.getItem(rememberedEmailKey) !== null
+    const [password,setPassword]=useState('');
+    const [showPassword,setShowPassword]=useState(false);
+    const [rememberMe,setRememberMe]=useState(
+        ()=>localStorage.getItem(rememberedEmailKey)!==null
     );
-    const [loginError, setLoginError] = useState('');
-    const [checking, setChecking] = useState(false);
+    const [loginError,setLoginError]=useState('');
+    const [checking,setChecking]=useState(false);
 
-    async function handleSubmit(e) {
+    async function handleSubmit(e){
         e.preventDefault();
-        if (checking) return;
-
-        //check the email first so we can show the right error
-        const account = findAccount(email);
-
-        if (!account) {
-            setLoginError('missing-account');
-            return;
-        }
+        if(checking) return;
 
         setChecking(true);
+        setLoginError('');
 
-        try {
-            if (!await matchesPassword(account, password)) {
-                setLoginError('wrong-password');
+        try{
+            //send login details to the backend
+            const response=await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login`,{
+                method:'POST',
+                headers:{
+                    'Content-Type':'application/json'
+                },
+                body:JSON.stringify({email,password})
+            });
+
+            const data=await response.json();
+
+            if(response.status===401){
+                setLoginError('invalid-credentials');
                 return;
             }
-            //Only save the email when 'Remember me' is checked. Otherwise remove it from localStorage
-            if (rememberMe) {
-                localStorage.setItem(rememberedEmailKey, account.email);
-            } else {
+
+            if(!response.ok){
+                setLoginError('unavailable');
+                return;
+            }
+
+            const account={...data.user,token:data.token};
+
+            //save the email if Remember me is checked
+            if(rememberMe){
+                localStorage.setItem(rememberedEmailKey,account.email);
+            }else{
                 localStorage.removeItem(rememberedEmailKey);
             }
 
-            selectAccount(account, rememberMe);
+            selectAccount(account,rememberMe);
 
             //Return volunteers to 'Find shifts' if they came from there
-            // Otherewise go to dashboard
-            const destination =
-                account.role === 'volunteer' &&
-                from === '/volunteer/dashboard?section=find-shifts'
+            //Otherwise go to dashboard
+            const destination=
+                account.role==='volunteer' &&
+                from==='/volunteer/dashboard?section=find-shifts'
                     ? from
                     : `/${account.role}/dashboard`;
 
-            navigate(destination, { replace: true });
-        } catch {
+            navigate(destination,{replace:true});
+
+        }catch{
             setLoginError('unavailable');
-        } finally {
+        }finally{
             setChecking(false);
         }
     }
@@ -131,40 +141,24 @@ export default function Login() {
                                     type="email"
                                     required
                                     value={email}
-                                    onChange={(e) => {
+                                    onChange={(e)=>{
                                         setEmail(e.target.value);
                                         setLoginError('');
                                     }}
                                     placeholder="you@example.com"
                                     autoComplete="email"
-                                    aria-invalid={loginError === 'missing-account'}
+                                    aria-invalid={loginError==='invalid-credentials'}
                                     aria-describedby={
-                                        loginError === 'missing-account'
-                                            ? 'email-error'
+                                        loginError==='invalid-credentials'
+                                            ? 'password-error'
                                             : undefined
                                     }
                                     className={`w-full rounded-xl border bg-(--bg) px-4 py-3 text-(--text) placeholder:text-(--muted) focus:outline-2 focus:outline-(--primary) ${
-                                        loginError === 'missing-account'
+                                        loginError==='invalid-credentials'
                                             ? 'border-rose-800/60 dark:border-rose-300/60'
                                             : 'border-(--line)'
                                     }`}
                                 />
-
-                                {loginError === 'missing-account' && (
-                                    <p
-                                        id="email-error"
-                                        role="alert"
-                                        className="mt-1 mb-0 text-sm text-rose-800 dark:text-rose-300"
-                                    >
-                                        No account uses this email. Please check your email or{' '}
-                                        <Link
-                                            to="/register"
-                                            className="font-semibold text-(--primary) underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:decoration-current"
-                                        >
-                                            register
-                                        </Link>
-                                    </p>
-                                )}
                             </div>
 
                             {/* Password */}
@@ -182,20 +176,20 @@ export default function Login() {
                                         type={showPassword ? 'text' : 'password'}
                                         required
                                         value={password}
-                                        onChange={(e) => {
+                                        onChange={(e)=>{
                                             setPassword(e.target.value);
                                             setLoginError('');
                                         }}
                                         placeholder="Enter your password"
                                         autoComplete="current-password"
-                                        aria-invalid={loginError === 'wrong-password'}
+                                        aria-invalid={loginError==='invalid-credentials'}
                                         aria-describedby={
-                                            loginError === 'wrong-password'
+                                            loginError==='invalid-credentials'
                                                 ? 'password-error'
                                                 : undefined
                                         }
                                         className={`w-full rounded-xl border bg-(--bg) px-4 py-3 pr-14 text-(--text) placeholder:text-(--muted) focus:outline-2 focus:outline-(--primary) ${
-                                            loginError === 'wrong-password'
+                                            loginError==='invalid-credentials'
                                                 ? 'border-rose-800/60 dark:border-rose-300/60'
                                                 : 'border-(--line)'
                                         }`}
@@ -203,7 +197,7 @@ export default function Login() {
 
                                     <button
                                         type="button"
-                                        onClick={() => setShowPassword(!showPassword)}
+                                        onClick={()=>setShowPassword(!showPassword)}
                                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                                         className="absolute inset-y-1 right-1 flex w-11 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-(--muted) shadow-none hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary)"
                                     >
@@ -214,13 +208,13 @@ export default function Login() {
                                     </button>
                                 </div>
 
-                                {loginError === 'wrong-password' && (
+                                {loginError==='invalid-credentials' && (
                                     <p
                                         id="password-error"
                                         role="alert"
                                         className="mt-1 mb-0 text-sm text-rose-800 dark:text-rose-300"
                                     >
-                                        That password is incorrect. Please try again.
+                                        Invalid email or password. Please try again.
                                     </p>
                                 )}
                             </div>
@@ -231,23 +225,26 @@ export default function Login() {
                                     <input
                                         type="checkbox"
                                         checked={rememberMe}
-                                        onChange={(e) => setRememberMe(e.target.checked)}
+                                        onChange={(e)=>setRememberMe(e.target.checked)}
                                         className="h-4 w-4 cursor-pointer accent-(--primary) dark:scheme-dark"
                                     />
                                     Remember me
                                 </label>
+
                                 <details className="text-sm text-(--muted)">
-                                    <summary className="cursor-pointer text-(--primary) underline">Forgot password?</summary>
-                                    <p>This browser-only demo has no password reset. You can create another demo account.</p>
+                                    <summary className="cursor-pointer text-(--primary) underline">
+                                        Forgot password?
+                                    </summary>
+                                    <p>Password reset is currently unavailable.</p>
                                 </details>
                             </div>
 
-                            {loginError === 'unavailable' && (
+                            {loginError==='unavailable' && (
                                 <p
                                     role="alert"
                                     className="m-0 text-sm text-rose-800 dark:text-rose-300"
                                 >
-                                    Your account could not be checked in this browser. Please try again.
+                                    Unable to log in. Please try again later.
                                 </p>
                             )}
 
