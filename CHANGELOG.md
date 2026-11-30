@@ -1,16 +1,22 @@
 # Changelog
 
-## 2026-11-30 — Database integration and login
+## 2026-11-30 — Database integration and authentication
 
 **Author:** Melissa Mourad
 
-- Connected the backend to MongoDB Atlas.
-- Implemented the login endpoint using MongoDB, bcrypt and JWT.
-- Connected the login page to the backend and removed mock authentication.
-- Updated error handling for invalid credentials.
-- Added JWT storage while preserving Remember me and logout.
-- Tested the login endpoint using Swagger.
-- Tested the login functionality through the frontend.
+- Added the MongoDB dependency and configured the database connection in `backend/config/db.js`.
+- Created the `aidconnect` database and `users` collection in MongoDB Atlas.
+- Updated `backend/server.js` to connect to MongoDB before starting the server.
+- Updated `backend/.env.example` with the MongoDB connection variable.
+- Completed the `POST /api/auth/login` endpoint in `backend/routes/auth.js` using MongoDB, bcrypt and JWT.
+- Implemented the protected `GET /api/auth/me` endpoint to retrieve the authenticated user's information without returning the password hash.
+- Created `backend/middleware/roleMiddleware.js` for role-based authorization.
+- Added Swagger documentation for both authentication endpoints.
+- Updated `Login.jsx` to use backend authentication and handle login errors.
+- Updated `DashboardDemoContext.jsx` to include the JWT in the stored login session.
+- Configured the frontend API URL in `.env` and updated `vite.config.js` accordingly.
+- Tested both endpoints using Swagger and verified authentication and role-based authorization using Postman.
+- Tested frontend login, Remember me, session persistence and logout.
 
 ## 2026-11-29 — Backend setup and login
 
