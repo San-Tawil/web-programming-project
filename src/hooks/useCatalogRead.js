@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { readApi } from '../api/catalog.js';
+import { readApi } from '../api/client.js';
 
 export function useCatalogRead(path) {
   const [attempt, setAttempt] = useState(0);
