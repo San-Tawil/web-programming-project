@@ -1,6 +1,6 @@
 # AidConnect
 
-AidConnect is a CSC443 Phase 1 frontend for volunteer coordination in Lebanon. Volunteers can discover opportunities, reserve shifts or apply for approval, and track their hours. Organizations can publish listings and manage applications and participants.
+AidConnect is a CSC443 full-stack application for volunteer coordination in Lebanon. Volunteers can discover opportunities, reserve shifts or apply for approval, and track their hours. Organizations can publish listings and manage applications and participants.
 
 - **Team** JavaJunkies
 - **Assigned topic** Volunteer Opportunity Board
@@ -9,7 +9,7 @@ AidConnect is a CSC443 Phase 1 frontend for volunteer coordination in Lebanon. V
 
 ## Phase 2 dashboard API
 
-See [dashboard setup, API contracts, demo data and verification](docs/dashboard-api.md). The `features/dashboard-api` branch merges the latest MongoDB login foundation and connects homepage reads, dashboard applications/reservations/reviews, summaries, and profile text updates to Express. Teammate-owned catalog, registration and listing-edit integrations remain separate.
+See [dashboard setup, API contracts, demo data and verification](docs/dashboard-api.md). The `features/dashboard-api` branch merges the latest MongoDB login foundation and connects homepage reads, dashboard applications/reservations/reviews, summaries, and profile text updates to Express. The follow-up integration connects catalog/organization pages, registration, listing writes, activity tools and uploads. See [full-stack setup and endpoints](docs/fullstack-integration.md).
 
 ## Phase 2 catalog and public reads — Adam M. Al Dayekh
 
@@ -75,7 +75,7 @@ The production build goes to `dist/`. Use the preview URL to try the production 
 
 ## Optional backend from `feature/login`
 
-Login now uses the MongoDB backend. Configure the backend before signing in; the old browser-local registration flow still awaits its separate API integration.
+Login and registration use the MongoDB backend. Configure it before creating or signing in to an account. See docs/fullstack-integration.md for uploads and protected workflows.
 
 ```bash
 cd backend
@@ -122,7 +122,7 @@ The primary entities are **volunteers**, **organizations**, **opportunities**, *
 
 ## Mock data and accessibility
 
-`src/data/dashboardDemo.js` seeds listings, signups, and completed-shift examples. A shared React reducer applies posting, editing, closing, deleting, reservation, and application-review changes immediately. Listings, applications, ratings, and activity reset on refresh. Registered demo accounts and text profile edits use browser storage, while photos and CVs are temporary. The Contact form demonstrates validation and confirmation without delivering messages.
+The integrated frontend reads listings and dashboards from Express/MongoDB. Applications, reservations, reviews, profiles, files, hours, plans and ratings persist across refreshes. `npm run seed:demo` in the backend optionally adds development accounts and listings. The Contact form remains a validation demonstration and does not deliver messages.
 
 The app uses React, React Router, Tailwind CSS, and Vite. It includes semantic landmarks, labeled controls, a keyboard skip link, visible focus, status announcements, and reduced-motion behavior. React Bits supplied animation and navigation components, and photo credits appear on the site. [React Bits](https://reactbits.dev/)
 

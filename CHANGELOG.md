@@ -590,3 +590,11 @@ The production build passed and bundled both images. The browser check did not c
 - Added MongoDB-backed dashboard summaries, profile text updates/account deletion, and public homepage reads.
 - Connected homepage/dashboard data and actions with loading, retry and error feedback.
 - Added capacity-safe transaction handling, Swagger documentation, optional development seed data and Atlas integration tests.
+
+## Full-stack integration
+
+- Merged catalog reads with dashboard sessions on one MongoDB client.
+- Added persistent registration, private photo/CV uploads, applicant contact details, hours/planning and organizer ratings.
+- Connected listing create/update/close/delete and public organization profiles.
+- Moved catalog filters to a desktop sidebar and collapsible mobile controls.
+- Added Swagger contracts and Atlas tests for the integrated workflows.

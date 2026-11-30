@@ -32,7 +32,7 @@ export default function OpportunityDetailsPage() {
     volunteer,
     organization,
     dispatch,
-    accountRole, apiBusy, apiError,
+    accountRole, apiBusy, apiError, apiMode, apiReady, retryDashboard,
   } = useDashboardDemo();
   const [searchParams] = useSearchParams();
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -56,6 +56,9 @@ export default function OpportunityDetailsPage() {
   const opportunity =
     opportunities.find(item => item.id === id && (!organizationView || item.organizationId === organization.id)) ?? completedShift;
 
+  if (apiMode && !apiReady) return <Container className="py-10">
+    {apiError ? <div role="alert"><p>{apiError}</p><button className="min-h-11 underline" onClick={retryDashboard}>Retry listing</button></div> : <p role="status">Loading listing…</p>}
+  </Container>;
   if (!opportunity) {
     return <Container className="py-10">
       <h1>Opportunity not found</h1>

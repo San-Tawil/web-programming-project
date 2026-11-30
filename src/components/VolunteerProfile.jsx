@@ -23,7 +23,7 @@ export default function VolunteerProfile({ shifts, history, entries, plannedIds,
   const planned = plannedShifts.reduce((total, shift) => total + shiftHours(shift), 0);
   const today = new Date().toLocaleDateString('sv-SE');
 
-  function logTime(event) {
+  async function logTime(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -34,7 +34,7 @@ export default function VolunteerProfile({ shifts, history, entries, plannedIds,
       setNotice('Enter an activity, a completed date, and up to 24 hours.');
       return;
     }
-    dispatch({ type: 'logHours', entry: { id: crypto.randomUUID(), title, date, hours } });
+    if (!await dispatch({ type: 'logHours', entry: { id: crypto.randomUUID(), title, date, hours } })) { setNotice('Time could not be saved. Please retry.'); return; }
     form.reset();
     setNotice('Time logged.');
   }
@@ -74,7 +74,7 @@ export default function VolunteerProfile({ shifts, history, entries, plannedIds,
               {entries.slice().reverse().map(entry => (
                 <li key={entry.id} className={row}>
                   <div className="min-w-0 break-words"><strong>{entry.title}</strong><span className="block text-sm text-(--muted)">{shiftDate(entry.date)} · {hoursLabel.format(entry.hours)} h</span></div>
-                  <button type="button" className={button} aria-label={'Remove time entry for ' + entry.title} onClick={() => { dispatch({ type: 'removeHours', id: entry.id }); setNotice('Time entry removed.'); }}>Remove</button>
+                  <button type="button" className={button} aria-label={'Remove time entry for ' + entry.title} onClick={async () => { if (await dispatch({ type: 'removeHours', id: entry.id })) setNotice('Time entry removed.'); }}>Remove</button>
                 </li>
               ))}
             </ul>

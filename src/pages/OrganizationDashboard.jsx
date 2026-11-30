@@ -137,11 +137,10 @@ export default function OrganizationDashboard() {
   const visibleReviewed = reviewed.filter(matchesApplication);
 
   // Prepare the organization's dashboard statistics
-  const recordedHours = history.reduce((total, shift) => total + shift.hours, 0);
   const metrics = [
     { label: 'Applications to review', value: apiSummary?.pending ?? pending.length, href: '#applications', detail: 'Review applications', badge: pending.length ? 'Pending' : undefined },
     { label: 'Scheduled shifts', value: apiSummary?.scheduledShifts ?? upcoming.length, href: '#schedule', detail: 'View schedule' },
-    { label: 'Volunteer hours logged', value: recordedHours, href: '#listings', detail: 'Manage listings' },
+    { label: 'Confirmed places', value: apiSummary?.confirmed ?? ownedSignups.filter(isConfirmed).length, href: '#listings', detail: 'View participants' },
     { label: 'Open listings', value: apiSummary?.openListings ?? owned.filter(item => listingStatus(item, signups) === 'Open').length, href: '#listings', detail: 'View listings' },
   ];
 

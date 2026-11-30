@@ -1,17 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import useProfileFile from '../hooks/useProfileFile.js';
 import { Link } from 'react-router-dom';
 import DashboardAvatar from './DashboardAvatar.jsx';
 import { isValidWebsite } from '../data/mockAccounts.js';
 
 export default function ApplicantProfile({ applicant, fromListings, completed, ratings, onRate, ownRating }) {
-  const [cvUrl, setCvUrl] = useState('');
   const cv = applicant?.cv;
-  useEffect(() => {
-    if (!cv) return;
-    const url = URL.createObjectURL(cv);
-    setCvUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [cv]);
+  const file = useProfileFile(cv);
+  const cvUrl = file?.url;
 
   return (
     <section className="rounded-xl border border-(--line) bg-(--panel) p-5 sm:p-6" aria-labelledby="applicant-profile-title">
@@ -35,7 +31,7 @@ export default function ApplicantProfile({ applicant, fromListings, completed, r
               {isValidWebsite(applicant.website ?? '') ? <a href={applicant.website} target="_blank" rel="noopener noreferrer" className="text-(--primary) underline">{applicant.website}</a> : 'Not provided'}
             </dd></div>
             <div><dt className="font-semibold">CV</dt><dd className="m-0">
-              {cv && cvUrl ? <a href={cvUrl} download={cv.name} className="text-(--primary) underline">Download {cv.name}</a> : 'Not provided'}
+              {cv && cvUrl ? <a href={cvUrl} download={cv.name} className="text-(--primary) underline">Download {cv.name}</a> : cv ? (file?.error || 'Loading CV…') : 'Not provided'}
             </dd></div>
           </dl>
           <h3>Bio</h3>

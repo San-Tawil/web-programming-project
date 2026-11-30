@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { registerAccount, dashboardRequest } from "../api/dashboard.js";
 import FormField from "./FormField.jsx";
 import PhoneField, { readPhone } from "./PhoneField.jsx";
 import { useDashboardDemo } from "../context/DashboardDemoContext.jsx";
-import { findAccount, addAccount, isValidPhone, isValidWebsite, isValidPassword } from "../data/mockAccounts.js";
+import { isValidPhone, isValidWebsite, isValidPassword } from "../data/mockAccounts.js";
 
 const emptyForm = {
   firstName: "", lastName: "", organizationName: "", contactName: "",
@@ -28,8 +29,6 @@ function validate(form, emailIsValid, isOrganization, { number, phone, code, inv
     errors.website = "Enter a website URL starting with https:// or http://.";
   }
   if (!emailIsValid) errors.email = "Enter a valid email address.";
-  else if (findAccount(form.email))
-    errors.email = "An account with this email already exists.";
   if (isOrganization && !form.location.trim()) errors.location = "Enter where you are based.";
   if (isOrganization && form.description.trim().length < 20)
     errors.description = "Describe your organization in at least 20 characters.";
@@ -74,7 +73,7 @@ export default function RegisterForm({ role, children }) {
     const fields = event.currentTarget.elements;
     setSaving(true);
     try {
-      const account = await addAccount({
+      const account = await registerAccount({
         role,
         name: isOrganization ? form.organizationName : `${form.firstName.trim()} ${form.lastName.trim()}`,
         email: form.email,
@@ -84,17 +83,24 @@ export default function RegisterForm({ role, children }) {
         location: form.location,
         contactName: form.contactName,
         description: form.description,
-        cv: fields.namedItem("cv")?.files[0],
-        photo: fields.namedItem("photo")?.files[0],
       });
       if (!account) {
         setErrors({ email: "An account with this email already exists." });
         return;
       }
+      let uploadError = false;
+      for (const kind of ['photo', 'cv']) {
+        const file = fields.namedItem(kind)?.files[0];
+        if (file) {
+          try { await dashboardRequest(`users/me/files/${kind}`, { token: account.token, method: 'PUT', body: file }); }
+          catch { uploadError = true; }
+        }
+      }
       selectAccount(account);
+      if (uploadError) { navigate(`/${account.role}/dashboard/profile`, { replace: true, state: { uploadError: 'Your account was created, but an attachment could not be uploaded. Please select it again and save your profile.' } }); return; }
       navigate(`/${account.role}/dashboard`, { replace: true });
-    } catch {
-      setErrors({ form: "Your account could not be saved in this browser. Try again." });
+    } catch (error) {
+      setErrors({ form: error.message || "Your account could not be created. Try again." });
     } finally {
       setSaving(false);
     }

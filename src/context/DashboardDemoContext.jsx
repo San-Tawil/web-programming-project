@@ -111,15 +111,22 @@ export function DashboardDemoProvider({ children }) {
       return api.mutate(`applications/${signup.id}/${action.type === 'leave' ? 'cancel' : 'review'}`, 'PATCH',
         action.type === 'review' ? { status: action.status } : undefined);
     }
-    // Posting/editing belongs to the listing API; do not pretend a local reducer saved it.
+    if (action.type === 'logHours') return api.mutate('hours', 'POST', { title: action.entry.title, date: action.entry.date, hours: action.entry.hours });
+    if (action.type === 'removeHours') return api.mutate(`hours/${action.id}`, 'DELETE');
+    if (action.type === 'togglePlan') return api.mutate(`plans/${action.opportunityId}`, 'PUT', { planned: !(api.data?.plannedByVolunteer?.[account.id] || []).includes(action.opportunityId) });
+    if (action.type === 'rateVolunteer') return api.mutate(`volunteers/${action.volunteerId}/rating`, 'PUT', { stars: action.stars });
+    if (action.type === 'post') return api.mutate('listings', 'POST', action.opportunity);
+    if (action.type === 'editShift' || action.type === 'editOpportunity') return api.mutate(`listings/${action.opportunityId}`, 'PATCH', action.changes);
+    if (action.type === 'closeOpportunity' || action.type === 'cancelShift') return api.mutate(`listings/${action.opportunityId}`, 'PATCH', { status: 'Closed' });
+    if (action.type === 'deleteOpportunity') return api.mutate(`listings/${action.opportunityId}`, 'DELETE');
     return api.unsupported();
   }
 
   async function saveProfile(role, changes) {
     if (apiMode) {
-      if (changes.photo || changes.cv) throw new Error('Photo and CV uploads are not connected yet. Save text changes without attachments.');
       const fields = Object.fromEntries(Object.entries(changes).filter(([key]) => ['name', 'location', 'phone', 'website', 'bio', 'tags', 'description'].includes(key)));
       if (!await api.mutate('users/me', 'PATCH', fields)) throw new Error('Profile could not be saved. Check the API message and retry.');
+      for (const kind of ['photo', 'cv']) if (changes[kind] && !await api.mutate(`users/me/files/${kind}`, 'PUT', changes[kind])) throw new Error('Profile text saved, but the file upload failed. Please retry.');
       return;
     }
     const accountRole = role === 'organization' ? 'organizations' : role;
@@ -200,8 +207,9 @@ export function DashboardDemoProvider({ children }) {
       value={{ ...demo,
         ...(apiMode && { opportunities: api.data?.opportunities || [], signups: api.data?.signups || [],
           volunteer: accountRole === 'volunteer' ? remoteProfile : demo.volunteer,
-          organization: accountRole === 'organizations' ? remoteProfile : demo.organization }),
-        apiMode, apiReady: Boolean(api.data), apiError: api.error, apiLoading: api.loading, apiBusy: api.busy,
+          organization: accountRole === 'organizations' ? remoteProfile : demo.organization,
+          plannedByVolunteer: api.data?.plannedByVolunteer || {}, hoursByVolunteer: api.data?.hoursByVolunteer || {}, volunteerRatings: api.data?.volunteerRatings || {} }),
+        fileToken: account?.token, apiMode, apiReady: Boolean(api.data), apiError: api.error, apiLoading: api.loading, apiBusy: api.busy,
         apiSummary: api.data?.summary, retryDashboard: api.retry,
         dispatch, accountRole, selectAccount, saveProfile, deleteAccount }}
     >

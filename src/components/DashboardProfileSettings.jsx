@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
 import DashboardAvatar from './DashboardAvatar.jsx';
 import { isValidPhone, isValidWebsite } from '../data/mockAccounts.js';
@@ -13,8 +13,9 @@ const cvLimit = 5 * 1024 * 1024;
 const fileField = 'min-w-0 text-sm file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-(--nav-panel) file:px-3 file:py-2 file:font-semibold file:text-(--primary-strong)';
 
 export default function DashboardProfileSettings({ profile, role }) {
-  const { accountRole, saveProfile, deleteAccount, apiMode } = useDashboardDemo();
+  const { saveProfile, deleteAccount, apiMode } = useDashboardDemo();
   const navigate = useNavigate();
+  const location = useLocation();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [showDelete, setShowDelete] = useState(false);
@@ -102,9 +103,10 @@ export default function DashboardProfileSettings({ profile, role }) {
         <DashboardAvatar profile={profile} className="size-14 text-lg" />
         <div>
           <h1 id="profile-settings-title" className="mb-1 font-display text-2xl font-bold">Profile settings</h1>
-          <p className="m-0 text-sm text-(--muted)">Update how you appear in this demo.</p>
+          <p className="m-0 text-sm text-(--muted)">Update your contact details and volunteer profile.</p>
         </div>
       </header>
+      {location.state?.uploadError && <p role="alert" className="px-5 pt-4 text-sm">{location.state.uploadError}</p>}
       <form className="grid gap-4 p-5 sm:p-6" onSubmit={save} onChange={() => { setError(''); setNotice(''); }}>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label={role === 'organization' ? 'Organization name' : 'Display name'} name="profile-name" autoComplete={role === 'organization' ? 'organization' : 'name'} defaultValue={profile.name} required maxLength={80} />
@@ -123,11 +125,11 @@ export default function DashboardProfileSettings({ profile, role }) {
         )}
         <FormField label="Profile picture" name="profile-photo" type="file" accept={photoTypes.join(',')} aria-describedby="profile-photo-help"
           className={fileField} />
-        <p id="profile-photo-help" className="m-0 text-sm text-(--muted)">JPG, PNG, or WebP up to 2 MB. Uploaded files last until refresh. {accountRole === (role === 'organization' ? 'organizations' : role) ? 'Profile details are saved in this browser.' : 'Sign in to keep profile details after refresh.'}</p>
+        <p id="profile-photo-help" className="m-0 text-sm text-(--muted)">JPG, PNG, or WebP up to 2 MB. Your photo is saved with your account.</p>
         {role === 'volunteer' && (
           <>
             <FormField label="Upload a CV" name="profile-cv" type="file" accept="application/pdf" aria-describedby="profile-cv-help" className={fileField} />
-            <p id="profile-cv-help" className="m-0 text-sm text-(--muted)">PDF up to 5 MB. Choose a file, then select Save profile.</p>
+            <p id="profile-cv-help" className="m-0 text-sm text-(--muted)">PDF up to 5 MB. Your CV is shared only with organizations reviewing your applications. Select Save profile to upload.</p>
             {profile.cv && <p className="m-0 break-words text-sm text-(--muted)">Saved CV: {profile.cv.name}</p>}
           </>
         )}

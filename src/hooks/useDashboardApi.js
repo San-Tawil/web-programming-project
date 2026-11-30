@@ -34,6 +34,6 @@ export default function useDashboardApi(account) {
     finally { pending.current = false; setBusy(false); }
   }
   return { data: result && result.token === token ? result.data : null, error, loading, busy, mutate,
-    unsupported: () => { setError('This action is waiting for the listing or activity API integration.'); return false; },
+    unsupported: () => { setError('This action could not be completed. Refresh the dashboard and try again.'); return false; },
     retry: () => refresh().catch(cause => setError(cause.message)) };
 }

@@ -32,7 +32,7 @@ export default function OpportunityForm({ kind, listing, onSave, onCancel }) {
       return;
     }
     const opportunity = {
-      kind, title, location, description,
+      kind, title, location, description, region: parent?.region || data.get('region')?.trim(),
       cause: parent?.cause ?? data.get('cause'),
       capacity: Number(data.get('capacity')),
       signup: data.get('signup'),
@@ -64,6 +64,7 @@ export default function OpportunityForm({ kind, listing, onSave, onCancel }) {
           </select>
         </label>
       )}
+      <label>Region <input className={field} name="region" required={!parent} disabled={Boolean(parent)} defaultValue={parent?.region || listing?.region || ''} maxLength={100} /></label>
       {parent && <p className="m-0 rounded-md bg-(--nav-panel) p-3 text-(--muted)">Part of <strong>{parent.title}</strong>. This shift uses the program’s cause, location, and description.</p>}
       {!parent && (
         <>
