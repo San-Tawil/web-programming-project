@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import FormField from "./FormField.jsx";
 import PhoneField, { readPhone } from "./PhoneField.jsx";
 import { useDashboardDemo } from "../context/DashboardDemoContext.jsx";
-import { findAccount, addAccount, isValidPhone, isValidWebsite } from "../data/mockAccounts.js";
+import { findAccount, addAccount, isValidPhone, isValidWebsite, isValidPassword } from "../data/mockAccounts.js";
 
 const emptyForm = {
   firstName: "", lastName: "", organizationName: "", contactName: "",
@@ -33,7 +33,7 @@ function validate(form, emailIsValid, isOrganization, { number, phone, code, inv
   if (isOrganization && !form.location.trim()) errors.location = "Enter where you are based.";
   if (isOrganization && form.description.trim().length < 20)
     errors.description = "Describe your organization in at least 20 characters.";
-  if (form.password.length < 8) errors.password = "Use at least 8 characters.";
+  if (!isValidPassword(form.password)) errors.password = "Use at least 8 characters, including a letter and a number.";
   if (form.confirmPassword !== form.password)
     errors.confirmPassword = "Passwords do not match.";
   return errors;
@@ -197,7 +197,7 @@ export default function RegisterForm({ role, children }) {
         autoComplete="new-password"
         required
         minLength={8}
-        placeholder="At least 8 characters"
+        placeholder="8+ characters, a letter and a number"
         value={form.password}
         onChange={handleChange}
         error={errors.password}

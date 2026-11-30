@@ -554,3 +554,11 @@ Homepage cause cards now animate on hover and open the matching opportunities vi
 | `CHANGELOG.md` | Added a file-by-file record of the homepage work. | Teammates can see what changed and why. |
 
 The production build passed and bundled both images. The browser check did not confirm image rendering.
+
+## Feedback fixes
+
+- Added public organization details linked from listing cards and opportunity details.
+- Added combined URL-based search, region, date, and cause filters with reset and result announcements.
+- Used the AidConnect logo as the favicon and replaced the pinned homepage photo with a compact section.
+- Required a letter and a number in registration passwords and cleaned submission documentation.
+- Based on feature/login to retain the shared backend work.

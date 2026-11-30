@@ -8,6 +8,7 @@ import {
   shiftTime,
   signupAction,
 } from '../data/dashboardDemo.js';
+import { filterListings } from '../data/catalogFilters.js';
 // All listings use the same card so visitors can compare the details in the same order.
 export const causeColors = {
   Environment: 'bg-[#bff0cf]',
@@ -55,6 +56,7 @@ function OpportunityCard({ opportunity, featured, shifts }) {
         <p className={`mb-0 rounded-full px-2.5 py-0.5 text-xs font-semibold text-[#11201a] ${causeColors[cause] ?? "bg-[#f6ef9a]"}`}>{cause}</p>
         <span className="text-xs font-medium text-(--muted)">{isShift ? 'Shift' : 'Opportunity'}</span>
       </div>
+      {opportunity.organizationId && <Link to={`/organizations/${opportunity.organizationId}`} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">{opportunity.organizer || 'View organization'}</Link>}
       <Heading className="mt-3 mb-2 text-lg font-bold">{title}</Heading>
       <p className="mb-3 text-sm leading-relaxed text-(--muted) sm:text-base">{description}</p>
       <dl className="mt-auto mb-0 grid gap-1.5 border-t border-(--aid-rule) pt-3 text-sm [&>div]:grid [&>div]:grid-cols-[4rem_1fr] [&>div]:gap-2 [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:font-semibold">
@@ -101,14 +103,12 @@ function OpportunityCard({ opportunity, featured, shifts }) {
   );
 }
 
-export default function OpportunityGrid({ featured = false, cause, shiftId, search = '' }) {
+export default function OpportunityGrid({ featured = false, cause, shiftId, search = '', region = '', date = '', organizationId }) {
   const { opportunities: allOpportunities, accountRole, organization } = useDashboardDemo();
-  const opportunities = accountRole === 'organizations'
+  const opportunities = accountRole === 'organizations' && !organizationId
     ? allOpportunities.filter(item => item.organizationId === organization.id)
     : allOpportunities;
-  const query = search.trim().toLowerCase();
-  const matching = opportunities.filter(item => !item.parentId && (!cause || item.cause === cause) &&
-    [item.title, item.cause, item.location].some(value => value?.toLowerCase().includes(query)));
+  const matching = filterListings(opportunities, { search, cause, region, date, organizationId });
   const listings = featured
     ? opportunities.filter(item => !isClosed(item)).slice(-3).reverse()
     : shiftId ? opportunities.filter(item => item.kind === 'shift' && item.id === shiftId) : matching;
@@ -128,9 +128,11 @@ export default function OpportunityGrid({ featured = false, cause, shiftId, sear
     return () => observer.disconnect();
   }, [featured]);
 
-  if (!listings.length) return <p className="text-(--muted) mt-6">{shiftId ? 'This shift could not be found.' : query ? 'No listings match your search.' : accountRole === 'organizations' ? 'No matching listings from your organization.' : 'No sample opportunities are listed here yet.'}</p>;
+  if (!listings.length) return <p role="status" className="text-(--muted) mt-6">{shiftId ? 'This shift could not be found.' : (search || cause || region || date) ? 'No listings match your filters. Try changing or clearing them.' : accountRole === 'organizations' ? 'No matching listings from your organization.' : 'No sample opportunities are listed here yet.'}</p>;
 
   return (
+    <>
+    {!featured && <p role="status" className="mt-4 text-sm text-(--muted)">{listings.length} {listings.length === 1 ? 'listing' : 'listings'} found</p>}
     <ul ref={gridRef} data-animate={!featured || entered} className="mt-6 motion-safe:data-[animate=true]:[&>li]:animate-opportunity-enter grid list-none gap-4 p-0 md:grid-cols-3">
       {listings.map((opportunity, index) => (
         <li
@@ -148,5 +150,6 @@ export default function OpportunityGrid({ featured = false, cause, shiftId, sear
         </li>
       ))}
     </ul>
+    </>
   );
 }
