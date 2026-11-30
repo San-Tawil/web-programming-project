@@ -21,7 +21,7 @@ export const causeColors = {
 };
 
 function OpportunitySignup({ opportunity }) {
-  const { accountRole, signups, volunteer, dispatch } = useDashboardDemo();
+  const { accountRole, signups, volunteer, dispatch, apiBusy, apiError } = useDashboardDemo();
   if (!accountRole) {
     return <Link to="/login" className="mt-4 inline-flex min-h-11 w-fit items-center font-semibold text-(--primary) underline">Log in to join</Link>;
   }
@@ -33,13 +33,13 @@ function OpportunitySignup({ opportunity }) {
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
-      <button type="button" disabled={action.disabled}
+      <button type="button" disabled={action.disabled || apiBusy}
         className="min-h-11 cursor-pointer rounded-md border-0 bg-aid-primary px-3 font-semibold text-white disabled:cursor-default disabled:opacity-60"
         onClick={() => dispatch({ type: action.type, opportunityId: opportunity.id })}>
         {action.label}
       </button>
       <span role="status" className="text-sm text-(--muted)">
-        {isClosed(opportunity) ? status : signup?.status ?? (status === 'Full' ? status : opportunity.signup === 'approval' ? 'Approval required' : 'Open signup')}
+        {apiError || (isClosed(opportunity) ? status : signup?.status ?? (status === 'Full' ? status : opportunity.signup === 'approval' ? 'Approval required' : 'Open signup'))}
       </span>
     </div>
   );
@@ -103,14 +103,14 @@ function OpportunityCard({ opportunity, featured, shifts }) {
   );
 }
 
-export default function OpportunityGrid({ featured = false, cause, shiftId, search = '', region = '', date = '', organizationId }) {
+export default function OpportunityGrid({ featured = false, cause, shiftId, search = '', region = '', date = '', organizationId, items }) {
   const { opportunities: allOpportunities, accountRole, organization } = useDashboardDemo();
-  const opportunities = accountRole === 'organizations' && !organizationId
+  const opportunities = items || (accountRole === 'organizations' && !organizationId
     ? allOpportunities.filter(item => item.organizationId === organization.id)
-    : allOpportunities;
+    : allOpportunities);
   const matching = filterListings(opportunities, { search, cause, region, date, organizationId });
   const listings = featured
-    ? opportunities.filter(item => !isClosed(item)).slice(-3).reverse()
+    ? opportunities.filter(item => !isClosed(item)).slice(0, 3)
     : shiftId ? opportunities.filter(item => item.kind === 'shift' && item.id === shiftId) : matching;
   const gridRef = useRef(null);
   const [entered, setEntered] = useState(false);

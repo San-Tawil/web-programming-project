@@ -1,8 +1,11 @@
 import swaggerJsdoc from 'swagger-jsdoc';
+import { dashboardPaths } from './docs/dashboardOpenApi.js';
+import { homePaths } from './docs/homeOpenApi.js';
 
 const options={
     definition:{
         openapi: '3.0.0',
+        paths: { ...homePaths, ...dashboardPaths },
         info:{
             title: 'AidConnect API',
             version: '1.0.0',

@@ -1,5 +1,6 @@
 import express from 'express';
 import { verifyPassword, generateToken } from '../utils/auth.js';
+import {db} from '../config/db.js';
 
 const router=express.Router();
 
@@ -34,30 +35,49 @@ const router=express.Router();
  *         description: Invalid credentials
  *       500:
  *         description: Server error
- *       501:
- *         description: Database integration pending
  */
 
 // Login
-router.post('/login', async (req, res, next) => {
-    try {
-        const { email, password }=req.body;
+router.post('/login',async(req,res,next)=>{
+    try{
+        const {email,password}=req.body || {};
 
-        if (!email ||!password ||
+        //validate inputs
+        if(!email || !password ||
             typeof email!=='string' ||
-            typeof password!=='string') {
+            typeof password!=='string'){
             return res.status(400).json({
-                message: 'Email and password are required'
+                message:'Email and password are required'
             });
         }
 
-        // TODO: Retrieve the user from the database
-
-        return res.status(501).json({
-            message: 'Database integration pending'
+        //find the user
+        const user=await db.collection('users').findOne({
+            email:email.trim().toLowerCase()
         });
 
-    } catch (error) {
+        //check email and password
+        if(!user || !await verifyPassword(password,user.passwordHash)){
+            return res.status(401).json({
+                message:'Invalid email or password'
+            });
+        }
+
+        //generate JWT token
+        const token=generateToken(user._id.toString(),user.role);
+
+        //return token and user information
+        res.status(200).json({
+            token:token,
+            user:{
+                id:user._id.toString(),
+                name:user.name,
+                email:user.email,
+                role:user.role
+            }
+        });
+
+    }catch(error){
         next(error);
     }
 });

@@ -32,7 +32,7 @@ export default function OpportunityDetailsPage() {
     volunteer,
     organization,
     dispatch,
-    accountRole,
+    accountRole, apiBusy, apiError,
   } = useDashboardDemo();
   const [searchParams] = useSearchParams();
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -69,7 +69,7 @@ export default function OpportunityDetailsPage() {
       ? null
       : Math.max(
         0,
-        opportunity.capacity - spotsFilled(signups, opportunity.id)
+        opportunity.capacity - Math.max(opportunity.confirmedCount || 0, spotsFilled(signups, opportunity.id))
       );
   // Check if the current volunteer has signed up
   const signup = signups.find(
@@ -108,6 +108,7 @@ export default function OpportunityDetailsPage() {
         }
       >
         <Container>
+          {apiError && <p role="alert">{apiError}</p>}
           <Link
             to={
               fromOrganization
@@ -257,7 +258,7 @@ export default function OpportunityDetailsPage() {
                 accountRole === "volunteer" ? (
                 <button
                   type="button"
-                  disabled={action.disabled}
+                  disabled={action.disabled || apiBusy}
                   onClick={() => {
                     if (action.type === "leave") {
                       setShowConfirmation(true);
@@ -331,12 +332,12 @@ export default function OpportunityDetailsPage() {
             <button
               type="button"
               className="min-h-11 cursor-pointer rounded-md bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700"
-              onClick={() => {
-                dispatch({
+              onClick={async () => {
+                const saved = await dispatch({
                   type: "leave",
                   opportunityId: opportunity.id,
                 });
-                setShowConfirmation(false);
+                if (saved) setShowConfirmation(false);
               }}
             >
               {signup?.status === "Pending"

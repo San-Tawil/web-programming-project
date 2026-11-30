@@ -18,7 +18,7 @@ const applicationCopy = {
 };
 
 export default function VolunteerDashboard() {
-  const { opportunities, signups, volunteer, plannedByVolunteer, hoursByVolunteer, dispatch } = useDashboardDemo();
+  const { opportunities, signups, volunteer, plannedByVolunteer, hoursByVolunteer, dispatch, apiSummary } = useDashboardDemo();
   const view = useDashboardView(sections);
   const [notice, setNotice] = useState('');
   const [reservationToCancel, setReservationToCancel] = useState(null);
@@ -51,19 +51,19 @@ export default function VolunteerDashboard() {
   const plannedIds = plannedByVolunteer[volunteer.id] ?? [];
   const next = upcoming[0];
   const metrics = [
-    { label: 'Confirmed shifts', value: upcoming.length, href: '#next-shift', detail: 'Next shift', badge: upcoming.length ? 'Confirmed' : undefined },
-    { label: 'Pending applications', value: pendingApplications.length, href: '#my-applications', detail: 'My applications', badge: pendingApplications.length ? 'Pending' : undefined },
+    { label: 'Confirmed shifts', value: apiSummary?.confirmedShifts ?? upcoming.length, href: '#next-shift', detail: 'Next shift', badge: upcoming.length ? 'Confirmed' : undefined },
+    { label: 'Pending applications', value: apiSummary?.pending ?? pendingApplications.length, href: '#my-applications', detail: 'My applications', badge: pendingApplications.length ? 'Pending' : undefined },
     { label: 'Hours logged', value: Number([...history, ...entries].reduce((total, shift) => total + shift.hours, 0).toFixed(2)), href: '#hours', detail: 'Hours & planning' },
     { label: 'Planned shifts', value: shifts.filter(shift => plannedIds.includes(shift.id)).length, href: '#hours', detail: 'Edit plan' },
   ];
 
   // Handle shift signups, applications, and cancellations
-  function changeSignup(listing, type, status) {
+  async function changeSignup(listing, type, status) {
     if (isClosed(listing)) {
       setNotice(`Signup has closed for ${listing.title}.`);
       return;
     }
-    dispatch({ type, opportunityId: listing.id });
+    if (!await dispatch({ type, opportunityId: listing.id })) { setNotice('The change could not be saved. Check the API message.'); return; }
     const message = type === 'join'
       ? (listing.signup === 'approval' ? 'Application submitted' : 'Reservation confirmed')
       : (status === 'Pending' ? 'Application withdrawn' : 'Reservation cancelled');

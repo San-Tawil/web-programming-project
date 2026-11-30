@@ -1,9 +1,12 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import {connectDB} from './config/db.js';
 import {logger} from './middleware/logger.js';
 import {errorHandler} from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
+import { dashboard } from './routes/dashboard.js';
+import { home } from './routes/home.js';
 import swaggerUi from 'swagger-ui-express';
 import {swaggerSpec} from './swagger.js';
 
@@ -22,12 +25,18 @@ app.get('/',(req,res) => {
 });
 
 app.use('/api/auth',authRoutes);
+app.use('/api', home);
+app.use('/api', dashboard);
 
 //swagger documentation
 app.use('/api-docs',swaggerUi.serve,swaggerUi.setup(swaggerSpec));
 
 app.use(errorHandler);
 
-app.listen(PORT,() => {
-    console.log(`Server running at http://localhost:${PORT}`);
+connectDB().then(()=>{
+    app.listen(PORT,()=>{
+        console.log(`Server running at http://localhost:${PORT}`);
+    });
+}).catch(error=>{
+    console.error('Database connection failed:',error.message);
 });

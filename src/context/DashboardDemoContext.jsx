@@ -1,5 +1,6 @@
 
 import React, { createContext, useContext, useReducer, useState } from 'react';
+import useDashboardApi from '../hooks/useDashboardApi.js';
 import { demoReducer, initialDemo } from '../data/dashboardDemo.js';
 
 const DashboardDemoContext = createContext(null);
@@ -87,15 +88,40 @@ function getInitialDemo(account) {
 export function DashboardDemoProvider({ children }) {
   const [account, setAccount] = useState(getSavedAccount);
 
-  const [demo, dispatch] = useReducer(
+  const [demo, localDispatch] = useReducer(
     demoReducer,
     account,
     getInitialDemo
   );
 
   const accountRole = account?.role ?? null;
+  const api = useDashboardApi(account);
+  const apiMode = Boolean(account?.token);
+  const remoteProfile = api.data?.profile || { id: account?.id, name: account?.name };
+  async function dispatch(action) {
+    if (!apiMode) { localDispatch(action); return true; }
+    if (action.type === 'selectVolunteer' || action.type === 'selectOrganization' || action.type === 'updateProfile') {
+      localDispatch(action); return true;
+    }
+    if (action.type === 'join') return api.mutate('applications', 'POST', { listingId: action.opportunityId });
+    if (action.type === 'leave' || action.type === 'review') {
+      const signup = api.data?.signups.find(item => item.opportunityId === action.opportunityId &&
+        item.volunteerId === (action.type === 'review' ? action.volunteerId : account.id));
+      if (!signup) return false;
+      return api.mutate(`applications/${signup.id}/${action.type === 'leave' ? 'cancel' : 'review'}`, 'PATCH',
+        action.type === 'review' ? { status: action.status } : undefined);
+    }
+    // Posting/editing belongs to the listing API; do not pretend a local reducer saved it.
+    return api.unsupported();
+  }
 
-  function saveProfile(role, changes) {
+  async function saveProfile(role, changes) {
+    if (apiMode) {
+      if (changes.photo || changes.cv) throw new Error('Photo and CV uploads are not connected yet. Save text changes without attachments.');
+      const fields = Object.fromEntries(Object.entries(changes).filter(([key]) => ['name', 'location', 'phone', 'website', 'bio', 'tags', 'description'].includes(key)));
+      if (!await api.mutate('users/me', 'PATCH', fields)) throw new Error('Profile could not be saved. Check the API message and retry.');
+      return;
+    }
     const accountRole = role === 'organization' ? 'organizations' : role;
     if (account?.role === accountRole) {
       const { name, location, phone, website, bio, tags } = changes;
@@ -104,8 +130,16 @@ export function DashboardDemoProvider({ children }) {
     dispatch({ type: 'updateProfile', role, changes });
   }
 
+  async function deleteAccount() {
+    if (!apiMode || !await api.mutate('users/me', 'DELETE', undefined, { refreshAfter: false })) return false;
+    localStorage.removeItem(profileKey(account));
+    localStorage.removeItem('aidconnect-remembered-email');
+    selectAccount(null);
+    return true;
+  }
+
   function selectAccount(nextAccount, rememberMe = false) {
-    if (nextAccount) nextAccount = withSavedProfile(nextAccount);
+    if (nextAccount && !nextAccount.token) nextAccount = withSavedProfile(nextAccount);
     const volunteer = nextAccount?.role === 'volunteer' ? {
       id: nextAccount.id === 'volunteer-demo'
         ? initialDemo.volunteer.id
@@ -153,6 +187,7 @@ export function DashboardDemoProvider({ children }) {
         phone: nextAccount.phone,
         website: nextAccount.website,
         location: nextAccount.location,
+        token: nextAccount.token,
       };
 
       const storage = rememberMe ? localStorage : sessionStorage;
@@ -162,7 +197,13 @@ export function DashboardDemoProvider({ children }) {
 
   return (
     <DashboardDemoContext.Provider
-      value={{ ...demo, dispatch, accountRole, selectAccount, saveProfile }}
+      value={{ ...demo,
+        ...(apiMode && { opportunities: api.data?.opportunities || [], signups: api.data?.signups || [],
+          volunteer: accountRole === 'volunteer' ? remoteProfile : demo.volunteer,
+          organization: accountRole === 'organizations' ? remoteProfile : demo.organization }),
+        apiMode, apiReady: Boolean(api.data), apiError: api.error, apiLoading: api.loading, apiBusy: api.busy,
+        apiSummary: api.data?.summary, retryDashboard: api.retry,
+        dispatch, accountRole, selectAccount, saveProfile, deleteAccount }}
     >
       {children}
     </DashboardDemoContext.Provider>

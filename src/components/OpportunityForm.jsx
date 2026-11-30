@@ -19,7 +19,7 @@ export default function OpportunityForm({ kind, listing, onSave, onCancel }) {
   const minCapacity = listing ? Math.max(1, spotsFilled(signups, listing.id)) : 1;
   const today = new Date().toLocaleDateString('sv-SE');
 
-  function addListing(event) {
+  async function addListing(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const title = data.get('title').trim();
@@ -46,9 +46,10 @@ export default function OpportunityForm({ kind, listing, onSave, onCancel }) {
       setNotice(error || 'Listings that have already started cannot be edited.');
       return;
     }
-    dispatch(listing
+    const saved = await dispatch(listing
       ? { type: isShift ? 'editShift' : 'editOpportunity', opportunityId: listing.id, changes: opportunity }
       : { type: 'post', opportunity });
+    if (!saved) { setNotice('This listing could not be saved. Check the API message.'); return; }
     onSave(title);
   }
 
