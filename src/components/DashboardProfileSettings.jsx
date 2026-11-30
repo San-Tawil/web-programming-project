@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
 import DashboardAvatar from './DashboardAvatar.jsx';
 import { isValidPhone, isValidWebsite } from '../data/mockAccounts.js';
 import FormField from './FormField.jsx';
 import PhoneField, { readPhone } from './PhoneField.jsx';
+import { Modal } from './DashboardUI.jsx';
 
 const photoTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const photoLimit = 2 * 1024 * 1024;
@@ -11,11 +13,35 @@ const cvLimit = 5 * 1024 * 1024;
 const fileField = 'min-w-0 text-sm file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-(--nav-panel) file:px-3 file:py-2 file:font-semibold file:text-(--primary-strong)';
 
 export default function DashboardProfileSettings({ profile, role }) {
-  const { accountRole, saveProfile } = useDashboardDemo();
+  const { accountRole, saveProfile, deleteAccount, apiMode } = useDashboardDemo();
+  const navigate = useNavigate();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [showDelete, setShowDelete] = useState(false);
+  const [confirmation, setConfirmation] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const deletionCopy = role === 'organization'
+    ? 'Your organization account, its listings, and all applications and reservations for those listings will be permanently deleted.'
+    : 'Your account, profile, applications, and reservations will be permanently deleted.';
 
-  function save(event) {
+  async function confirmDelete(event) {
+    event.preventDefault();
+    if (confirmation !== 'DELETE' || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      if (!await deleteAccount()) {
+        setDeleteError('Your account could not be deleted. Please try again.');
+        return;
+      }
+      navigate('/login', { replace: true });
+    } catch {
+      setDeleteError('The request could not be completed. Please try again.');
+    } finally { setDeleting(false); }
+  }
+
+  async function save(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -59,9 +85,9 @@ export default function DashboardProfileSettings({ profile, role }) {
       return;
     }
     try {
-      saveProfile(role, { name, location, phone, website, ...(role === 'volunteer' && { bio, tags }), ...(photo && { photo }), ...(cv && { cv }) });
-    } catch {
-      setError('Your browser could not save these profile changes.');
+      await saveProfile(role, { name, location, phone, website, ...(role === 'volunteer' && { bio, tags }), ...(photo && { photo }), ...(cv && { cv }) });
+    } catch (cause) {
+      setError(cause.message || 'Your profile could not be saved.');
       return;
     }
     if (cvInput) cvInput.value = '';
@@ -111,6 +137,25 @@ export default function DashboardProfileSettings({ profile, role }) {
           <p role="status" className="m-0 text-sm font-semibold text-(--primary-strong)">{notice}</p>
         </div>
       </form>
+      {apiMode && <section aria-labelledby="delete-account-title" className="border-t border-red-800/40 p-5 sm:p-6">
+        <h2 id="delete-account-title" className="text-xl font-semibold text-red-800 dark:text-red-300">Delete account</h2>
+        <p className="max-w-2xl text-sm text-(--muted)">{deletionCopy} This cannot be undone.</p>
+        <button type="button" className="min-h-11 rounded-lg border border-red-800 px-4 font-semibold text-red-800 dark:border-red-300 dark:text-red-300"
+          onClick={() => { setConfirmation(''); setDeleteError(''); setShowDelete(true); }}>Delete account</button>
+      </section>}
+      {showDelete && <Modal title="Permanently delete account?" onClose={() => { if (!deleting) setShowDelete(false); }}>
+        <p>{deletionCopy} This cannot be undone.</p>
+        <form onSubmit={confirmDelete} className="grid gap-4" aria-busy={deleting}>
+          <FormField label="Type DELETE to confirm" name="delete-confirmation" autoComplete="off" spellCheck={false}
+            value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={deleting} required />
+          {deleteError && <p role="alert" className="text-red-800 dark:text-red-300">{deleteError}</p>}
+          <div className="flex flex-wrap gap-3">
+            <button type="button" disabled={deleting} autoFocus onClick={() => setShowDelete(false)} className="min-h-11 rounded-lg border border-(--line) px-4 font-semibold">Keep account</button>
+            <button type="submit" disabled={confirmation !== 'DELETE' || deleting}
+              className="min-h-11 rounded-lg bg-red-700 px-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{deleting ? 'Deleting…' : 'Permanently delete account'}</button>
+          </div>
+        </form>
+      </Modal>}
     </section>
   );
 }

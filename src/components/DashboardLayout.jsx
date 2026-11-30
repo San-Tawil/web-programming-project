@@ -7,6 +7,7 @@ import DashboardProfileSettings from './DashboardProfileSettings.jsx';
 import { Modal, StatCard } from './DashboardUI.jsx';
 import logo from '../assets/brand/aidconnect-logo.webp';
 import DashboardNav from "./DashboardNav.jsx";
+import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
 
 export { Card as DashboardSection } from './DashboardUI.jsx';
 
@@ -37,6 +38,7 @@ export function dashboardSection(path, id) {
 }
 
 export default function DashboardLayout({ title, profile, otherRole, sections, metrics, action, children }) {
+  const { apiMode, apiReady, apiLoading, apiBusy, apiError, retryDashboard } = useDashboardDemo();
   const { key, hash } = useLocation();
   const org = otherRole === 'Volunteer';
   const base = org ? '/organizations/dashboard' : '/volunteer/dashboard';
@@ -65,6 +67,7 @@ export default function DashboardLayout({ title, profile, otherRole, sections, m
   }
 
   // Dashboard shell structure adapted from Cruip Mosaic Lite (MIT), https://github.com/cruip/tailwind-dashboard-template
+  if (!apiMode) return <section className="mx-auto max-w-xl p-8"><h1>Log in to your dashboard</h1><p>Use an account registered in the shared database.</p><Link className="inline-flex min-h-11 items-center underline" to="/login">Log in</Link></section>;
   return <div className="dashboard-shell flex h-dvh min-w-0 bg-(--bg) font-body text-(--text)">
     <aside className={`hidden shrink-0 flex-col overflow-y-auto border-r border-(--line) bg-(--panel) p-3 lg:flex ${collapsed ? 'w-18' : 'w-64'}`}>
       <Link to="/" aria-label="AidConnect home" className={`flex min-h-12 items-center gap-2 rounded-lg px-2 font-semibold ${collapsed ? 'justify-center' : ''}`}>
@@ -85,6 +88,9 @@ export default function DashboardLayout({ title, profile, otherRole, sections, m
         setDrawerOpen={setDrawerOpen}
       />
       <main ref={main} id="overview" tabIndex={-1} aria-label={title} className="mx-auto w-full min-w-0 max-w-[96rem] scroll-mt-14 px-4 py-8 sm:px-6 lg:px-8">
+        {(apiLoading || apiBusy) && <p role="status">{apiBusy ? 'Saving changes…' : 'Loading dashboard…'}</p>}
+        {apiError && <div role="alert" className="mb-4 rounded-lg border border-red-500 p-4"><p>{apiError}</p><button type="button" className="min-h-11 underline" onClick={retryDashboard}>Retry dashboard</button></div>}
+        {apiReady && <fieldset disabled={apiBusy} className="m-0 min-w-0 border-0 p-0">
         <nav aria-label="Dashboard tabs" className="mb-6 flex flex-wrap gap-x-4 border-b border-(--line)">
           {sections.map(([id, label]) => <Link key={id} to={dashboardSection(base, id)}
             aria-current={view === id ? 'page' : undefined}
@@ -94,7 +100,7 @@ export default function DashboardLayout({ title, profile, otherRole, sections, m
           <section aria-labelledby="dashboard-title" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-(--line) bg-(--nav-panel) p-5 sm:p-6">
             <div className="min-w-0">
               <h1 id="dashboard-title" className="mb-2 break-words text-2xl font-semibold">Hello {profile.name}</h1>
-              <p className="m-0 text-sm text-(--muted)">{title} · Course demo</p>
+              <p className="m-0 text-sm text-(--muted)">{title}</p>
             </div>
             {action}
           </section>
@@ -107,7 +113,7 @@ export default function DashboardLayout({ title, profile, otherRole, sections, m
         </>}
         {view === 'profile' ? <DashboardProfileSettings key={profile.id} profile={profile} role={org ? 'organization' : 'volunteer'} /> :
           <>{view !== 'overview' && <h1 className="mb-4 text-2xl font-semibold">{pageTitle}</h1>}{children ?? <Outlet />}</>}
-        <p className="mt-6 mb-0 text-xs text-(--muted)">Course demo. Listings and activity reset on refresh.</p>
+        </fieldset>}
       </main>
     </div>
   </div>;

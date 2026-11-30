@@ -7,6 +7,10 @@ AidConnect is a CSC443 Phase 1 frontend for volunteer coordination in Lebanon. V
 - **Repository** [San-Tawil/web-programming-project](https://github.com/San-Tawil/web-programming-project)
 - **Live demo** [AidConnect](https://aid-connect-web.vercel.app/)
 
+## Phase 2 dashboard API
+
+See [dashboard setup, API contracts, demo data and verification](docs/dashboard-api.md). The `features/dashboard-api` branch merges the latest MongoDB login foundation and connects homepage reads, dashboard applications/reservations/reviews, summaries, and profile text updates to Express. Teammate-owned catalog, registration and listing-edit integrations remain separate.
+
 ## Team and page ownership
 
 Page ownership and contributions recorded for the project.
@@ -40,7 +44,7 @@ The production build goes to `dist/`. Use the preview URL to try the production 
 
 ## Optional backend from `feature/login`
 
-The frontend still uses browser-local demo accounts. The shared Express backend is a separate login API and is not yet connected to the frontend forms.
+Login now uses the MongoDB backend. Configure the backend before signing in; the old browser-local registration flow still awaits its separate API integration.
 
 ```bash
 cd backend
@@ -59,7 +63,7 @@ On PowerShell, use `Copy-Item .env.example .env`. Generate the JWT secret using 
 
 | Role         | Email                     | Demo password |
 | ------------ | ------------------------- | ------------- |
-| Volunteer    | `maya@example.com`        | `password123` |
+| Volunteer    | `hassan@example.com`        | `password123` |
 | Organization | `team@aidconnect.example` | `password123` |
 
 1. Visit **Opportunities**, search by title, cause, or location, and combine region, date, and cause filters. Filters stay in the URL and can be cleared together. Open a listing to see its details, then select its organizer to view the organization profile.
