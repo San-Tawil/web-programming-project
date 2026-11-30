@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 - Public organization page integration
+
+**Author:** Adam M. Al Dayekh
+
+- Connected organizer links to MongoDB-backed profiles, public contacts, and separately paginated published opportunities and shifts. Added missing, loading, empty and retry views. Verified the transition from legacy filtered catalog links and refresh against local MongoDB.
+
 ## 2026-11-30 - Phase 2 catalog and organization read APIs
 
 **Author:** Adam M. Al Dayekh
