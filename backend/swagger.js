@@ -1,8 +1,10 @@
 import swaggerJsdoc from 'swagger-jsdoc';
+import { homePaths } from './docs/homeOpenApi.js';
 
 const options={
     definition:{
         openapi: '3.0.0',
+        paths: homePaths,
         info:{
             title: 'AidConnect API',
             version: '1.0.0',

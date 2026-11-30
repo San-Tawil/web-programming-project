@@ -103,14 +103,14 @@ function OpportunityCard({ opportunity, featured, shifts }) {
   );
 }
 
-export default function OpportunityGrid({ featured = false, cause, shiftId, search = '', region = '', date = '', organizationId }) {
+export default function OpportunityGrid({ featured = false, cause, shiftId, search = '', region = '', date = '', organizationId, items }) {
   const { opportunities: allOpportunities, accountRole, organization } = useDashboardDemo();
-  const opportunities = accountRole === 'organizations' && !organizationId
+  const opportunities = items || (accountRole === 'organizations' && !organizationId
     ? allOpportunities.filter(item => item.organizationId === organization.id)
-    : allOpportunities;
+    : allOpportunities);
   const matching = filterListings(opportunities, { search, cause, region, date, organizationId });
   const listings = featured
-    ? opportunities.filter(item => !isClosed(item)).slice(-3).reverse()
+    ? opportunities.filter(item => !isClosed(item)).slice(0, 3)
     : shiftId ? opportunities.filter(item => item.kind === 'shift' && item.id === shiftId) : matching;
   const gridRef = useRef(null);
   const [entered, setEntered] = useState(false);

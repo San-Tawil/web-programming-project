@@ -20,6 +20,7 @@ import Container from '../components/Container.jsx';
 import DeferredContent from '../components/DeferredContent.jsx';
 import PhotoCredit from '../components/PhotoCredit.jsx';
 import OpportunityGrid from '../components/OpportunityGrid.jsx';
+import useHomeApi from '../hooks/useHomeApi.js';
 import { OrganizationTrail, RegionalPlatforms, VolunteerPhotoBand } from '../components/HomeExtras.jsx';
 
 // Lazy load the scroll animation component
@@ -44,6 +45,7 @@ const causes = [
 const causeColors = ['#a9dfb5', '#ffc5a6', '#a8d9f4', '#ffd0da', '#f5dd9f', '#c9df9c', '#dbcbf5', '#efbaf1', '#a2e2dd', '#ffc9e2'];
 
 export default function HomePage() {
+  const home = useHomeApi();
   const gallery = useRef(null);
 
   // Scroll the cause gallery left or right
@@ -86,12 +88,12 @@ export default function HomePage() {
       </section>
 
       {/* Display the platform statistics */}
-      <section aria-label="What the demo covers" className="border-y border-(--line) bg-(--panel) text-(--text)">
+      <section aria-label="Current opportunities" className="border-y border-(--line) bg-(--panel) text-(--text)">
         <Container className="py-5">
           <dl className="m-0 grid grid-cols-3 text-center [&>div]:flex [&>div]:flex-col-reverse [&>div]:gap-1 [&>div]:px-2 [&>div+div]:border-s [&>div+div]:border-(--line) [&_dt]:text-sm [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:text-[1.75rem] [&_dd]:font-extrabold [&_dd]:text-(--primary)">
-            <div><dt>Causes to explore</dt><dd>10</dd></div>
-            <div><dt>Sample opportunities</dt><dd>7</dd></div>
-            <div><dt>Lebanese cities represented</dt><dd>5</dd></div>
+            <div><dt>Causes to explore</dt><dd>{home.data?.summary.causes ?? '—'}</dd></div>
+            <div><dt>Published listings</dt><dd>{home.data?.summary.listings ?? '—'}</dd></div>
+            <div><dt>Regions represented</dt><dd>{home.data?.summary.regions ?? '—'}</dd></div>
           </dl>
         </Container>
       </section>
@@ -112,7 +114,8 @@ export default function HomePage() {
         <Container className="py-12 md:py-16">
           <h2 id="featured-title">Latest opportunities and shifts</h2>
           <p className="text-(--muted)">Browse recent listings from volunteer organizations.</p>
-          <OpportunityGrid featured />
+          {home.error ? <div role="alert"><p>{home.error}</p><button type="button" className="min-h-11 underline" onClick={home.retry}>Retry opportunities</button></div>
+            : !home.data ? <p role="status">Loading opportunities…</p> : <OpportunityGrid featured items={home.data.opportunities} />}
           <Link to="/opportunities" className="mt-4 inline-block font-semibold underline">See all opportunities</Link>
         </Container>
       </section>
