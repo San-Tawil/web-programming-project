@@ -9,14 +9,13 @@ AidConnect is a CSC443 Phase 1 frontend for volunteer coordination in Lebanon. V
 
 ## Team and page ownership
 
-Record two primary pages or views for each member. The suggested assignments below reflect the available project history. Update them to match your team's final allocation.
+Page ownership and contributions recorded for the project.
 
- aid-connect-final
 | Team member | Page or view 1 | Page or view 2 | Contributions |
 | --- | --- | --- | --- |
 | Hassan ElTawil | Homepage | Volunteer and organization dashboards | Led homepage development and built workflows for both dashboards. Also worked on the opportunities catalog, contributed to login and registration, and integrated the final project changes. |
 | Melissa T. Mourad | Log in | Opportunity details | Login form and error feedback, session handling, and opportunity details and signup actions. |
-| Adam M. Al Dayekh | _Add page or view_ | _Add page or view_ | _Add contributions_ |
+| Adam M. Al Dayekh | Not documented | Not documented | Individual page ownership needs confirmation from the team; no attribution has been inferred. |
 | Tarek N. Kronfol | Sign up | Full-page posting form | Role-specific registration and the opportunity/shift posting flow. |
 
 ## Run locally
@@ -39,6 +38,23 @@ npm run preview
 
 The production build goes to `dist/`. Use the preview URL to try the production build locally.
 
+## Optional backend from `feature/login`
+
+The frontend still uses browser-local demo accounts. The shared Express backend is a separate login API and is not yet connected to the frontend forms.
+
+```bash
+cd backend
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+On PowerShell, use `Copy-Item .env.example .env`. Generate the JWT secret using the command in `.env.example` and set `JWT_SECRET` before using authentication. The default API port is 5000; Swagger documentation is at `http://localhost:5000/api-docs`.
+
+## Feedback fixes
+
+`features/main-pages-feedback` starts from `feature/login` (including its two commits ahead of main). It adds organization profiles, combined catalog filters, the existing brand logo as a favicon, compact homepage photo content, and registration passwords requiring at least eight characters with a letter and a number. Existing inline comments and team documentation are retained and the leftover README branch label is removed. Git history and submission deadlines cannot be changed by these fixes.
+
 ## Try the demo
 
 | Role         | Email                     | Demo password |
@@ -46,7 +62,7 @@ The production build goes to `dist/`. Use the preview URL to try the production 
 | Volunteer    | `maya@example.com`        | `password123` |
 | Organization | `team@aidconnect.example` | `password123` |
 
-1. Visit **Opportunities** and search by title, cause, or location. Open a listing to see its details.
+1. Visit **Opportunities**, search by title, cause, or location, and combine region, date, and cause filters. Filters stay in the URL and can be cleared together. Open a listing to see its details, then select its organizer to view the organization profile.
 2. Sign in as the volunteer and open **Find shifts**. Reserve **Coastal cleanup** or apply for **After-school homework club**. See the result under **My shifts** or **Applications**.
 3. In the same browser tab, log out and sign in as the organization. Open **Applications** to review requests and view volunteer profiles. Under **Listings → Participants**, select a confirmed participant’s name to open their profile.
 4. Open **Listings → Open full posting form** to create an opportunity or shift. Use **My opportunities** to edit, close, or delete an opportunity.
@@ -58,6 +74,7 @@ The production build goes to `dist/`. Use the preview URL to try the production 
 | ------------------------------------- | --------------------------------------------------------------------------------------- |
 | Homepage                              | `/`                                                                                     |
 | Opportunity catalog                   | `/opportunities`                                                                        |
+| Organization details                  | `/organizations/:id`                                                                    |
 | Opportunity or shift details          | `/opportunities/:id`                                                                    |
 | Volunteer profile details             | **View profile** under organization Applications or select a participant under Listings |
 | Add or edit listings                  | `/organizations/opportunities/new` to post, or **Edit** under organization Listings     |

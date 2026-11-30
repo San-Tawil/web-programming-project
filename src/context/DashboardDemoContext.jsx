@@ -58,6 +58,7 @@ function getInitialDemo(account) {
   } : initialDemo.volunteer;
 
   const organization = account.role === 'organizations' ? {
+    description: account.description,
     id: account.id === 'organizations-demo'
       ? initialDemo.organization.id
       : account.id,
@@ -120,6 +121,7 @@ export function DashboardDemoProvider({ children }) {
     } : initialDemo.volunteer;
 
     const organization = nextAccount?.role === 'organizations' ? {
+      description: nextAccount.description,
       id: nextAccount.id === 'organizations-demo'
         ? initialDemo.organization.id
         : nextAccount.id,
@@ -147,6 +149,7 @@ export function DashboardDemoProvider({ children }) {
         role: nextAccount.role,
         name: nextAccount.name,
         email: nextAccount.email,
+        description: nextAccount.description,
         phone: nextAccount.phone,
         website: nextAccount.website,
         location: nextAccount.location,

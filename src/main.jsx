@@ -17,6 +17,7 @@ import Footer from "./components/Footer.jsx";
 import HomePage from "./pages/HomePage.jsx";
 
 const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage.jsx"));
+const OrganizationDetailsPage = lazy(() => import("./pages/OrganizationDetailsPage.jsx"));
 const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
 const ContactPage = lazy(() => import("./pages/ContactPage.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
@@ -80,6 +81,7 @@ function App() {
   const Content = dashboard ? 'div' : 'main';
   const main = useRef(null);
   const previousKey = useRef(key);
+  const previousPath = useRef(pathname);
 
 
   useEffect(() => {
@@ -88,13 +90,14 @@ function App() {
         window.scrollTo(0, 0);
       }
 
-    if (!dashboard) {
+    if (!dashboard && previousPath.current !== pathname) {
       main.current?.focus({ preventScroll: dashboard });
     }
 
       previousKey.current = key;
+      previousPath.current = pathname;
     }
-  }, [key, dashboard, hash]);
+  }, [key, pathname, dashboard, hash]);
 
   return (
     <div
@@ -121,6 +124,7 @@ function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/opportunities" element={<OpportunitiesPage />} />
+            <Route path="/organizations/:id" element={<OrganizationDetailsPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/login" element={<Login />} />

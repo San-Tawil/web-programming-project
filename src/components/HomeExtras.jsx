@@ -5,9 +5,7 @@ import Container from './Container.jsx';
 import DeferredContent from './DeferredContent.jsx';
 import PhotoCredit from './PhotoCredit.jsx';
 import useReducedMotion from '../hooks/useReducedMotion.js';
-import useMediaQuery from '../hooks/useMediaQuery.js';
 const LogoLoop = lazy(() => import('./fx/LogoLoop/LogoLoop.jsx'));
-const ScrollExpand = lazy(() => import('./fx/ScrollExpand/ScrollExpand.jsx'));
 
 const platforms = [
   { slug: 'nahno', title: 'Nahno Volunteers', region: 'Lebanon', href: 'https://www.nahno-volunteers.com/' },
@@ -73,10 +71,6 @@ export function RegionalPlatforms() {
 }
 
 export function VolunteerPhotoBand({ src }) {
-  const desktop = useMediaQuery('(min-width: 768px)');
-  const reduced = useReducedMotion();
-  const scrollDistance = desktop ? 0.8 : 0.55;
-  const holdDistance = 0.15;
   const message = (
     <div className="m-auto max-w-xl rounded-xl bg-(--panel) p-6 text-(--text)">
       <h2 id="volunteer-photo-title">Two hours. One shift. Real people.</h2>
@@ -84,34 +78,15 @@ export function VolunteerPhotoBand({ src }) {
       <Link to="/opportunities" className="inline-flex rounded-lg bg-(--primary) px-4 py-3 font-bold text-(--bg)">Browse opportunities</Link>
     </div>
   );
-  if (reduced) {
-    return (
-      <section aria-labelledby="volunteer-photo-title" className="bg-(--panel)">
-        <figure className="group/photo relative m-0">
-          <LoadingImage src={src} alt="Volunteers carrying boxes of food for distribution" loading="lazy" className="aspect-video max-h-72 w-full object-cover" />
+  return (
+    <section aria-labelledby="volunteer-photo-title" className="border-y border-(--line) bg-(--panel)">
+      <Container className="grid items-center gap-6 py-8 md:grid-cols-2 md:py-12">
+        <figure className="group/photo relative m-0 overflow-hidden rounded-xl">
+          <LoadingImage src={src} alt="Volunteers carrying boxes of food for distribution" loading="lazy" className="aspect-video max-h-80 w-full object-cover" />
           <PhotoCredit photographer="Lagos Food Bank Initiative" source="https://www.pexels.com/photo/happy-volunteers-carrying-boxes-8061641/" />
         </figure>
         {message}
-      </section>
-    );
-  }
-  return (
-    <section aria-labelledby="volunteer-photo-title">
-      <DeferredContent rootMargin="1200px 0px" fallback={
-        <div style={{ minHeight: `${100 * (1 + scrollDistance + holdDistance)}svh` }}>
-          <div className="sticky bg-(--line) motion-safe:animate-skeleton top-0 grid min-h-svh place-items-center p-4 text-center">{message}</div>
-        </div>
-      }>
-        <figure className="group/photo relative m-0">
-          <ScrollExpand src={src} alt="Volunteers carrying boxes of food for distribution" title="Show up."
-            useWindowScroll startWidth={desktop ? 46 : 82} startHeight={desktop ? 60 : 54} startRadius={24} mediaZoom={1.2}
-            scrollDistance={scrollDistance} holdDistance={holdDistance} startOffset={0.35} smoothing={0.04}
-            overlayScrim={0.6}>
-            {message}
-          </ScrollExpand>
-          <PhotoCredit photographer="Lagos Food Bank Initiative" source="https://www.pexels.com/photo/happy-volunteers-carrying-boxes-8061641/" />
-        </figure>
-      </DeferredContent>
+      </Container>
     </section>
   );
 }

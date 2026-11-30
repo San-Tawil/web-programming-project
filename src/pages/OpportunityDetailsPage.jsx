@@ -149,7 +149,7 @@ export default function OpportunityDetailsPage() {
 
             {!completedShift && (
               <p className="mt-2 text-(--muted)">
-                Organized by {opportunity.organizer ?? "Not specified"}
+                Organized by {opportunity.organizationId ? <Link className="underline" to={`/organizations/${opportunity.organizationId}`}>{opportunity.organizer ?? "View organization"}</Link> : "Not specified"}
               </p>
             )}
           </div>
