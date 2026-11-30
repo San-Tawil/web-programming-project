@@ -24,7 +24,7 @@ const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
 const OpportunityFormPage = lazy(() => import("./pages/OpportunityFormPage.jsx"));
 
 const OpportunityDetailsPage = lazy(() =>
-  import("./pages/OpportunityDetailsPage.jsx")
+  import("./pages/CatalogListingDetails.jsx")
 );
 
 const VolunteerDashboard = lazy(() =>
@@ -120,7 +120,8 @@ function App() {
         >
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/opportunities" element={<OpportunitiesPage />} />
+              <Route path="/opportunities" element={<OpportunitiesPage />} />
+              <Route path="/shifts/:id" element={<OpportunityDetailsPage resource="shifts" />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/login" element={<Login />} />
