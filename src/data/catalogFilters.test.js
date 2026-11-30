@@ -17,8 +17,8 @@ test('catalog combines search, region, cause, date and organization, including l
   assert.equal(listingRegion({ location: 'Beirut' }), 'Beirut');
 });
 
-test('registration requires eight characters with both a letter and a number', () => {
-  for (const password of ['12345678', 'abcdefgh', 'abc123', '!!!!!!!!']) assert.equal(isValidPassword(password), false);
-  assert.equal(isValidPassword('password123'), true);
-  assert.equal(isValidPassword('ABCDEF12'), true);
+test('registration requires eight characters with a letter, number and special character', () => {
+  for (const password of ['12345678', 'abcdefgh', 'abc123', '!!!!!!!!', 'password123', 'ABCDEF12', 'password123 ']) assert.equal(isValidPassword(password), false);
+  assert.equal(isValidPassword('password123!'), true);
+  assert.equal(isValidPassword('ABCDEF12@'), true);
 });

@@ -64,7 +64,7 @@ export async function matchesPassword(account, password) {
 export async function addAccount({
   role, name, email, password, phone = "", website = "", location = "", contactName = "", description = "", cv, photo,
 }) {
-  if (!isValidPassword(password)) throw new Error("Use at least 8 characters, including a letter and a number.");
+  if (!isValidPassword(password)) throw new Error("Use at least 8 characters, including a letter, a number, and a special character.");
   const salt = crypto.randomUUID();
   const account = {
     id: crypto.randomUUID(),
@@ -89,5 +89,5 @@ export async function addAccount({
 
 // Keep the registration rule shared with the account creation boundary.
 export function isValidPassword(password) {
-  return password.length >= 8 && /[a-z]/i.test(password) && /[0-9]/.test(password);
+  return password.length >= 8 && /[a-z]/i.test(password) && /[0-9]/.test(password) && /[^a-z0-9\s]/i.test(password);
 }

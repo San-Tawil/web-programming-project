@@ -33,7 +33,7 @@ function validate(form, emailIsValid, isOrganization, { number, phone, code, inv
   if (isOrganization && !form.location.trim()) errors.location = "Enter where you are based.";
   if (isOrganization && form.description.trim().length < 20)
     errors.description = "Describe your organization in at least 20 characters.";
-  if (!isValidPassword(form.password)) errors.password = "Use at least 8 characters, including a letter and a number.";
+  if (!isValidPassword(form.password)) errors.password = "Use at least 8 characters, including a letter, a number, and a special character.";
   if (form.confirmPassword !== form.password)
     errors.confirmPassword = "Passwords do not match.";
   return errors;
@@ -209,6 +209,7 @@ export default function RegisterForm({ role, children }) {
             ['At least 8 characters', form.password.length >= 8],
             ['At least one letter', /[a-z]/i.test(form.password)],
             ['At least one number', /[0-9]/.test(form.password)],
+            ['At least one special character (e.g. !, @, #)', /[^a-z0-9\s]/i.test(form.password)],
           ].map(([requirement, met]) => (
             <li key={requirement} className={`flex items-center gap-2 ${met ? 'text-green-800 dark:text-green-300' : 'text-red-800 dark:text-red-300'}`}>
               <span aria-hidden="true" className="inline-block w-4 text-center font-bold">{met ? '✓' : '✕'}</span>
