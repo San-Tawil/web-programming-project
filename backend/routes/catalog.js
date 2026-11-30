@@ -72,11 +72,15 @@ function collection(kind, scoped = false) {
     const { match, page, limit } = parseQuery(req.query);
     if (kind) match.kind = kind;
     if (scoped) match.organizationId = (await organization(req.params.id))._id;
-    const [records, total] = await Promise.all([
+    const published = { status: 'Published' };
+    const [records, total, options] = await Promise.all([
       Listing.find(match).select(fields).sort({ date: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
-      Listing.countDocuments(match)
+      Listing.countDocuments(match),
+      kind ? null : Promise.all([Listing.distinct('region', published), Listing.distinct('cause', published)])
     ]);
-    res.json({ data: await presentListings(records), pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+    const response = { data: await presentListings(records), pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+    if (options) response.filters = { region: options[0].sort(), cause: options[1].sort() };
+    res.json(response);
   };
 }
 

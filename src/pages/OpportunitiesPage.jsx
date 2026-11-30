@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Container from '../components/Container.jsx';
 import CauseBadge, { causeBorder } from '../components/CauseBadge.jsx';
 import { useCatalogRead } from '../hooks/useCatalogRead.js';
+import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
 
 const filters = [
   ['q', 'Search title, description or location', 'search'], ['region', 'Region', 'text'],
@@ -11,8 +12,7 @@ const filters = [
 const inputClass = 'min-h-11 w-full rounded-md border border-(--line) bg-(--panel) px-3';
 const buttonClass = 'min-h-11 rounded-md border border-(--line) px-4 font-semibold';
 
-function CatalogResults({ params, setParams }) {
-  const { body, error, retry } = useCatalogRead('catalog?' + params);
+function CatalogResults({ params, setParams, body, error, retry }) {
   function changePage(page) {
     const next = new URLSearchParams(params);
     next.set('page', String(page));
@@ -42,8 +42,17 @@ function CatalogResults({ params, setParams }) {
 
 export default function OpportunitiesPage() {
   const [params, setParams] = useSearchParams();
-  const query = new URLSearchParams(params);
-  query.delete('shift');
+  const { accountRole } = useDashboardDemo();
+  const query = new URLSearchParams();
+  for (const key of ['q', 'region', 'cause', 'from', 'to', 'page', 'limit']) {
+    if (params.has(key)) query.set(key, params.get(key));
+  }
+  // Translate bookmarked links from main to the public catalog's API parameters.
+  if (!query.has('q') && params.get('search')) query.set('q', params.get('search'));
+  if (params.get('date')) {
+    for (const bound of ['from', 'to']) if (!query.has(bound)) query.set(bound, params.get('date'));
+  }
+  const result = useCatalogRead('catalog?' + query);
   function search(event) {
     event.preventDefault();
     const next = new URLSearchParams();
@@ -53,14 +62,25 @@ export default function OpportunitiesPage() {
   const shift = params.get('shift');
   return <Container className="py-8">
     <h1>Volunteer opportunities and shifts</h1>
+    <div className="flex gap-4">
+      {accountRole ? <Link className="underline" to={'/' + accountRole + '/dashboard'}>My dashboard</Link> :
+        <><Link className="underline" to="/login">Log in</Link><Link className="underline" to="/register">Sign up</Link></>}
+    </div>
     {shift && <p><Link className="underline" to={'/opportunities/' + encodeURIComponent(shift)}>Open selected listing</Link></p>}
     <form key={params.toString()} onSubmit={search} aria-label="Catalog filters" className="my-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {filters.map(([key, label, type]) => <label key={key} className="grid gap-1 font-semibold">{label}
-        <input className={inputClass} name={key} type={type} defaultValue={params.get(key) || ''} maxLength={200} />
-      </label>)}
+      {filters.map(([key, label, type]) => <div key={key} className="grid gap-1 font-semibold">
+        <label htmlFor={'catalog-' + key}>{label}</label>
+        {key === 'region' || key === 'cause' ?
+          <select id={'catalog-' + key} className={inputClass} name={key} defaultValue={query.get(key) || ''}>
+            <option value="">All {key === 'region' ? 'regions' : 'causes'}</option>
+            {[...new Set([query.get(key), ...(result.body?.filters?.[key] || [])])].filter(Boolean).sort().map(value =>
+              <option key={value} value={value}>{value}</option>)}
+          </select> :
+          <input id={'catalog-' + key} className={inputClass} name={key} type={type} defaultValue={query.get(key) || ''} maxLength={200} />}
+      </div>)}
       <div className="flex flex-wrap items-end gap-2"><button className={buttonClass}>Apply filters</button>
         <button className={buttonClass} type="reset" onClick={() => setParams({})}>Clear filters</button></div>
     </form>
-    <CatalogResults params={query} setParams={setParams} />
+    <CatalogResults params={query} setParams={setParams} {...result} />
   </Container>;
 }
