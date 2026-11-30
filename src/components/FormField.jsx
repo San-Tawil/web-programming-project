@@ -7,9 +7,10 @@ const errorClasses = 'text-sm font-normal text-rose-800 dark:text-rose-300';
 // Shared field wrapper so every form on the site (register, opportunities,
 // and later login) renders its label, input, and error text the same way.
 // `as` picks the underlying element: 'input' (default), 'textarea', or 'select'.
-export default function FormField({ label, name, as = 'input', error, className = '', children, ...fieldProps }) {
+export default function FormField({ label, name, as = 'input', error, className = '', children, 'aria-describedby': descriptionId, ...fieldProps }) {
   const Field = as;
-  const describedBy = error ? `${name}-error` : undefined;
+  const errorId = error ? `${name}-error` : undefined;
+  const describedBy = [descriptionId, errorId].filter(Boolean).join(' ') || undefined;
 
   return (
     <label className={labelClasses}>
@@ -24,7 +25,7 @@ export default function FormField({ label, name, as = 'input', error, className 
       >
         {children}
       </Field>
-      {error && <span id={describedBy} className={errorClasses}>{error}</span>}
+      {error && <span id={errorId} className={errorClasses}>{error}</span>}
     </label>
   );
 }

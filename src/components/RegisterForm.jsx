@@ -190,18 +190,34 @@ export default function RegisterForm({ role, children }) {
           error={errors.description}
         />
       )}
-      <FormField
-        label="Password *"
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        required
-        minLength={8}
-        placeholder="8+ characters, a letter and a number"
-        value={form.password}
-        onChange={handleChange}
-        error={errors.password}
-      />
+      <div className="grid gap-2">
+        <FormField
+          label="Password *"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={8}
+          placeholder="Create a password"
+          value={form.password}
+          onChange={handleChange}
+          error={errors.password}
+          aria-describedby="password-requirements"
+        />
+        <ul id="password-requirements" aria-label="Password requirements" aria-live="polite" aria-atomic="true" className="m-0 grid list-none gap-1 p-0 text-sm">
+          {[
+            ['At least 8 characters', form.password.length >= 8],
+            ['At least one letter', /[a-z]/i.test(form.password)],
+            ['At least one number', /[0-9]/.test(form.password)],
+          ].map(([requirement, met]) => (
+            <li key={requirement} className={`flex items-center gap-2 ${met ? 'text-green-800 dark:text-green-300' : 'text-red-800 dark:text-red-300'}`}>
+              <span aria-hidden="true" className="inline-block w-4 text-center font-bold">{met ? '✓' : '✕'}</span>
+              <span className="sr-only">{met ? 'Met: ' : 'Not met: '}</span>
+              {requirement}
+            </li>
+          ))}
+        </ul>
+      </div>
       <FormField
         label="Confirm password *"
         name="confirmPassword"
