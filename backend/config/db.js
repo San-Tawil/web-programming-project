@@ -10,5 +10,7 @@ export async function connectDB() {
   await db.collection('applications').createIndex({ volunteerId: 1, createdAt: -1 });
   await db.collection('profileFiles').createIndex({ ownerId: 1, kind: 1 }, { unique: true });
   await db.collection('users').createIndex({ email: 1 }, { unique: true });
+  await db.collection('plans').createIndex({ volunteerId: 1, listingId: 1 }, { unique: true });
+  await db.collection('ratings').createIndex({ volunteerId: 1, organizationId: 1 }, { unique: true });
   console.log('MongoDB connected');
 }

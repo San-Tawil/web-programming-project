@@ -1,33 +1,19 @@
 import { Router } from 'express';
-import { ObjectId } from 'mongodb';
 import { db, client } from '../config/db.js';
 import { authMiddleware } from '../middleware/authMiddleware.js';
 
-export class DashboardError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
-}
-
-export function objectId(value) {
-  if (typeof value !== 'string' || !/^[a-f\d]{24}$/i.test(value)) {
-    throw new DashboardError(400, 'Expected a 24-character hexadecimal ID.');
-  }
-  return new ObjectId(value);
-}
+export { DashboardError, objectId } from '../utils/request.js';
+import { DashboardError, objectId, hasStarted } from '../utils/request.js';
+import { profileFiles } from './profileFiles.js';
+import { activity } from './activity.js';
+import { listingWrites } from './listingWrites.js';
 
 export function assertOpen(listing, now = new Date()) {
   if (!listing) throw new DashboardError(404, 'Listing not found.');
   if (listing.status !== 'Published' || listing.closed || listing.cancelled) {
     throw new DashboardError(409, 'This listing is closed.');
   }
-  if (listing.date) {
-    const day = new Date(listing.date).toISOString().slice(0, 10);
-    const local = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Beirut', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    }).formatToParts(now).map(part => [part.type, part.value]));
-    const current = `${local.year}-${local.month}-${local.day}T${local.hour}:${local.minute}`;
-    if (`${day}T${listing.startTime || '00:00'}` <= current) throw new DashboardError(409, 'This listing has already started.');
-  }
+  if (hasStarted(listing, now)) throw new DashboardError(409, 'This listing has already started.');
 }
 
 export function assertCapacity(listing, confirmed) {
@@ -65,6 +51,10 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
   const requireRole = (req, role) => {
     if (req.actor.role !== role) throw new DashboardError(403, 'This action is not available for your role.');
   };
+
+  router.use(profileFiles(getDb, getClient));
+  router.use(activity(getDb));
+  router.use(listingWrites(getDb, getClient));
 
   async function mutate(req, operation) {
     const database = getDb();
@@ -164,26 +154,34 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
       ? { organizationId: req.actor._id }
       : { $or: [{ status: 'Published' }, { _id: { $in: applications.map(row => row.listingId) } }] }).toArray();
     const users = organization ? await database.collection('users').find({ _id: { $in: applications.map(row => row.volunteerId) } },
-      { projection: { name: 1, location: 1, bio: 1, tags: 1 } }).toArray() : [];
+      { projection: { name: 1, location: 1, bio: 1, tags: 1, phone: 1, website: 1, photo: 1, cv: 1 } }).toArray() : [];
     const counts = await database.collection('applications').aggregate([
       { $match: { listingId: { $in: listings.map(listing => listing._id) }, status: { $in: confirmedStatuses } } },
       { $group: { _id: '$listingId', total: { $sum: 1 } } },
     ]).toArray();
     const filled = new Map(counts.map(row => [String(row._id), row.total]));
     const open = listing => { try { assertOpen(listing); return true; } catch { return false; } };
+    const hourEntries = req.actor.role === 'volunteer' ? await database.collection('hours').find({ volunteerId: req.actor._id }).sort({ date: -1 }).toArray() : [];
+    const plans = req.actor.role === 'volunteer' ? await database.collection('plans').find({ volunteerId: req.actor._id }).toArray() : [];
+    const ratings = await database.collection('ratings').find({ volunteerId: { $in: organization ? users.map(user => user._id) : [req.actor._id] } }).toArray();
+    const ratingsByVolunteer = {};
+    for (const rating of ratings) (ratingsByVolunteer[String(rating.volunteerId)] ||= {})[String(rating.organizationId)] = rating.stars;
     const names = new Map(users.map(user => [String(user._id), user]));
     const confirmed = applications.filter(row => confirmedStatuses.includes(row.status));
     const confirmedShifts = listings.filter(listing => listing.kind === 'shift' && open(listing) &&
       confirmed.some(application => application.listingId.equals(listing._id))).length;
     res.json({ data: {
       profile: present({ _id: req.actor._id, name: req.actor.name, role: req.actor.role,
-        location: req.actor.location || '', phone: req.actor.phone || '', website: req.actor.website || '', bio: req.actor.bio || '', tags: req.actor.tags || [] }),
+        location: req.actor.location || '', phone: req.actor.phone || '', website: req.actor.website || '', bio: req.actor.bio || '', tags: req.actor.tags || [], photo: req.actor.photo, cv: req.actor.cv }),
       opportunities: listings.map(listing => ({ ...presentListing(listing), confirmedCount: filled.get(String(listing._id)) || 0 })),
       signups: applications.filter(row => row.status !== 'Withdrawn').map(row => ({
         id: String(row._id), opportunityId: String(row.listingId), volunteerId: String(row.volunteerId), status: row.status,
         volunteer: names.get(String(row.volunteerId))?.name || req.actor.name,
-        ...(organization && { location: names.get(String(row.volunteerId))?.location, bio: names.get(String(row.volunteerId))?.bio, tags: names.get(String(row.volunteerId))?.tags }),
+        ...(organization && { phone: names.get(String(row.volunteerId))?.phone, website: names.get(String(row.volunteerId))?.website, photo: names.get(String(row.volunteerId))?.photo, cv: names.get(String(row.volunteerId))?.cv, location: names.get(String(row.volunteerId))?.location, bio: names.get(String(row.volunteerId))?.bio, tags: names.get(String(row.volunteerId))?.tags }),
       })),
+      hoursByVolunteer: { [String(req.actor._id)]: hourEntries.map(({ _id, ...entry }) => ({ ...entry, id: String(_id) })) },
+      plannedByVolunteer: { [String(req.actor._id)]: plans.map(plan => String(plan.listingId)) },
+      volunteerRatings: ratingsByVolunteer,
       summary: { pending: applications.filter(row => row.status === 'Pending').length,
         confirmed: confirmed.length, confirmedShifts, openListings: listings.filter(open).length,
         scheduledShifts: listings.filter(listing => listing.kind === 'shift' && open(listing)).length },
@@ -208,7 +206,7 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
       try { if (!new URL(changes.website).hostname) throw new Error(); }
       catch { throw new DashboardError(400, 'Use a valid website URL.'); }
     }
-    if (changes.phone && !/^\+?[0-9().\s-]+$/.test(changes.phone)) throw new DashboardError(400, 'Use a valid phone number.');
+    if (changes.phone && (!/^\+?[0-9().\s-]+$/.test(changes.phone) || !/^\d{7,15}$/.test(changes.phone.replace(/\D/g, '')))) throw new DashboardError(400, 'Use a valid phone number.');
     await getDb().collection('users').updateOne({ _id: req.actor._id }, { $set: changes });
     res.json({ data: { id: String(req.actor._id), ...changes } });
   });
@@ -218,6 +216,10 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
     const session = getClient().startSession();
     try {
       await session.withTransaction(async () => {
+        await database.collection('profileFiles').deleteMany({ ownerId: req.actor._id }, { session });
+        await database.collection('hours').deleteMany({ volunteerId: req.actor._id }, { session });
+        await database.collection('plans').deleteMany({ volunteerId: req.actor._id }, { session });
+        await database.collection('ratings').deleteMany({ $or: [{ volunteerId: req.actor._id }, { organizationId: req.actor._id }] }, { session });
         await database.collection('users').deleteOne({ _id: req.actor._id }, { session });
         await database.collection('applications').deleteMany(req.actor.role === 'organizations'
           ? { organizationId: req.actor._id } : { volunteerId: req.actor._id }, { session });
@@ -229,6 +231,7 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
 
   router.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
+    if (error.type === 'entity.too.large') return res.status(413).json({ message: 'File exceeds the upload size limit.' });
     if (error instanceof DashboardError) return res.status(error.status).json({ message: error.message });
     if (error.code === 11000) return res.status(409).json({ message: 'You have already applied or reserved a place.' });
     console.error('Dashboard request failed:', error.message);

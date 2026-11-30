@@ -4,8 +4,13 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { MongoClient, ObjectId } from 'mongodb';
+import { createAuthRouter } from '../routes/auth.js';
+import { validateUpload } from '../routes/profileFiles.js';
+import { validateListing } from '../routes/listingWrites.js';
 import { assertOpen, assertCapacity, objectId, createDashboardRouter } from '../routes/dashboard.js';
 
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=', 'base64');
+const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF');
 const failure = (fn, status) => assert.throws(fn, error => error.status === status);
 test('listing IDs reject objects, malformed strings and missing values', () => {
   for (const value of [undefined, {}, { $ne: null }, '', 'demo-listing']) failure(() => objectId(value), 400);
@@ -25,6 +30,23 @@ test('capacity must be specified and never exceeded', () => {
   for (const capacity of [undefined, -1, 0, 1.5, '3']) failure(() => assertCapacity({ capacity }, 0), 409);
   failure(() => assertCapacity({ capacity: 2 }, 2), 409);
   assert.doesNotThrow(() => assertCapacity({ capacity: 2 }, 1));
+});
+
+test('upload validation rejects spoofed types, unknown kinds and oversized files', () => {
+  assert.doesNotThrow(() => validateUpload('photo', png, 'image/png'));
+  assert.doesNotThrow(() => validateUpload('cv', pdf, 'application/pdf'));
+  failure(() => validateUpload('photo', pdf, 'image/png'), 415);
+  failure(() => validateUpload('cv', png, 'image/png'), 415);
+  failure(() => validateUpload('photo', Buffer.alloc(2 * 1024 * 1024 + 1), 'image/png'), 413);
+  failure(() => validateUpload('cv', Buffer.alloc(0), 'application/pdf'), 400);
+});
+test('listing writes validate ownership fields, capacity, dates and time order', () => {
+  const listing = { kind: 'opportunity', title: 'Test', description: 'Description', cause: 'Education', location: 'Beirut', region: 'Beirut', capacity: 3, signup: 'open' };
+  assert.equal(validateListing(listing).status, 'Published');
+  failure(() => validateListing({ ...listing, organizationId: 'forged' }), 400);
+  failure(() => validateListing({ ...listing, capacity: -1 }), 400);
+  failure(() => validateListing({ ...listing, kind: 'shift' }), 400);
+  failure(() => validateListing({ ...listing, date: '2030-02-30', startTime: '10:00', endTime: '11:00' }), 400);
 });
 
 test('protected HTTP routes reject unauthenticated requests before accessing the database', async () => {
@@ -71,6 +93,7 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     await database.collection('applications').createIndex({ listingId: 1, volunteerId: 1 }, { unique: true });
     const app = express();
     app.use(express.json());
+    app.use('/api/auth', createAuthRouter(() => database));
     app.use('/api', createDashboardRouter(() => database, () => connection));
     server = app.listen(0, '127.0.0.1');
     await new Promise(resolve => server.once('listening', resolve));
@@ -118,6 +141,75 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     assert.deepEqual(results.map(result => result.status).sort(), [201, 409]);
     assert.equal(await database.collection('applications').countDocuments({ listingId: listing, status: 'Reserved' }), 1);
   });
+  test('registration creates bcrypt-backed accounts and login works after registration', async () => {
+    const credentials = { name: 'New Volunteer', email: 'new@example.test', password: 'NewPassword123!', role: 'volunteer', phone: '+96171123456' };
+    const send = (path, body) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const created = await send('auth/register', credentials);
+    assert.equal(created.status, 201);
+    const result = await created.json();
+    assert.ok(result.token && result.user.id);
+    const stored = await database.collection('users').findOne({ email: credentials.email });
+    assert.ok(stored.passwordHash && !JSON.stringify(stored).includes(credentials.password));
+    assert.equal((await send('auth/register', credentials)).status, 409);
+    assert.equal((await send('auth/register', { ...credentials, email: 'weak@example.test', password: 'abc' })).status, 400);
+    assert.equal((await send('auth/login', { email: credentials.email, password: credentials.password })).status, 200);
+  });
+  test('hours, plans and ratings persist and respect roles and ownership', async () => {
+    const created = (await request('hours', volunteer, 'POST', { title: 'Packing', date: '2026-01-01', hours: 2.5 }, 201)).data;
+    await request('hours', volunteer, 'POST', { title: 'Invalid', date: '2030-01-01', hours: 25 }, 400);
+    await request('hours', org, 'POST', { title: 'Packing', date: '2026-01-01', hours: 1 }, 403);
+    await request(`volunteers/${otherVolunteer}/rating`, org, 'PUT', { stars: 4 });
+    await request(`volunteers/${otherVolunteer}/rating`, otherOrg, 'PUT', { stars: 5 }, 403);
+    const listingId = (await database.collection('listings').insertOne({ organizationId: org, kind: 'shift', status: 'Published', date: new Date('2030-01-01'), startTime: '09:00', endTime: '11:00' })).insertedId;
+    await request(`plans/${listingId}`, volunteer, 'PUT', { planned: true });
+    let dashboard = (await request('dashboard', volunteer)).data;
+    assert.equal(dashboard.hoursByVolunteer[String(volunteer)][0].hours, 2.5);
+    assert.ok(dashboard.plannedByVolunteer[String(volunteer)].includes(String(listingId)));
+    const orgDashboard = (await request('dashboard', org)).data;
+    assert.equal(orgDashboard.volunteerRatings[String(otherVolunteer)][String(org)], 4);
+    await request(`hours/${created.id}`, otherVolunteer, 'DELETE', undefined, 204);
+    assert.equal(await database.collection('hours').countDocuments({ _id: new ObjectId(created.id) }), 1);
+    await request(`hours/${created.id}`, volunteer, 'DELETE', undefined, 204);
+    await request(`plans/${listingId}`, volunteer, 'PUT', { planned: false });
+  });
+  test('files persist privately, applicant contacts are available only to the owning organization', async () => {
+    await request('users/me', volunteer, 'PATCH', { phone: '+96171123456', website: 'https://example.org' });
+    const upload = async (kind, bytes, type) => {
+      const response = await fetch(base + 'users/me/files/' + kind, { method: 'PUT', headers: { Authorization: 'Bearer ' + jwt.sign({ id: String(volunteer) }, secret), 'Content-Type': type, 'X-File-Name': kind === 'photo' ? 'avatar.png' : 'resume.pdf' }, body: bytes });
+      assert.equal(response.status, 200, await response.clone().text());
+    };
+    await upload('photo', png, 'image/png');
+    await upload('cv', pdf, 'application/pdf');
+    const dashboard = (await request('dashboard', org)).data;
+    const applicant = dashboard.signups.find(row => row.volunteerId === String(volunteer));
+    assert.equal(applicant.phone, '+96171123456');
+    assert.equal(applicant.website, 'https://example.org');
+    assert.equal(applicant.cv.name, 'resume.pdf');
+    for (const actor of [volunteer, org]) {
+      const response = await fetch(base + `users/${volunteer}/files/cv`, { headers: { Authorization: 'Bearer ' + jwt.sign({ id: String(actor) }, secret) } });
+      assert.equal(response.status, 200);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), pdf);
+      assert.ok(response.headers.get('content-disposition').startsWith('attachment'));
+    }
+    await request(`users/${volunteer}/files/cv`, otherOrg, 'GET', undefined, 403);
+    await request(`users/${volunteer}/files/photo`, otherVolunteer, 'GET', undefined, 403);
+  });
+  test('listing CRUD enforces organization ownership and preserves confirmed capacity', async () => {
+    const listing = { kind: 'opportunity', title: 'New program', description: 'Help neighbors', cause: 'Education', location: 'Beirut', region: 'Beirut', capacity: 3, signup: 'open' };
+    await request('listings', volunteer, 'POST', listing, 403);
+    const created = (await request('listings', org, 'POST', listing, 201)).data;
+    await request(`listings/${created.id}`, otherOrg, 'PATCH', { title: 'Hijacked' }, 403);
+    await request(`listings/${created.id}`, org, 'PATCH', { title: 'Updated program' });
+    assert.equal((await database.collection('listings').findOne({ _id: new ObjectId(created.id) })).title, 'Updated program');
+    await database.collection('applications').insertOne({ listingId: new ObjectId(created.id), volunteerId: volunteer, organizationId: org, status: 'Reserved' });
+    await database.collection('applications').insertOne({ listingId: new ObjectId(created.id), volunteerId: otherVolunteer, organizationId: org, status: 'Accepted' });
+    await request(`listings/${created.id}`, org, 'PATCH', { capacity: 1 }, 409);
+    await database.collection('listings').insertOne({ parentId: new ObjectId(created.id), organizationId: org, kind: 'shift', status: 'Published', date: new Date('2030-01-01') });
+    await request(`listings/${created.id}`, org, 'PATCH', { date: '2030-01-02', startTime: '09:00', endTime: '11:00' }, 409);
+    await request(`listings/${created.id}`, otherOrg, 'DELETE', undefined, 403);
+    await request(`listings/${created.id}`, org, 'DELETE', undefined, 204);
+    assert.equal(await database.collection('listings').countDocuments({ _id: new ObjectId(created.id) }), 0);
+  });
   test('profiles reject privilege changes and deletion removes only the authenticated account', async () => {
     await request('users/me', volunteer, 'PATCH', { role: 'organizations' }, 400);
     await request('users/me', volunteer, 'PATCH', { name: 'Updated volunteer' });
@@ -126,6 +218,7 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     await request('dashboard', volunteer, 'GET', undefined, 401);
     assert.ok(await database.collection('users').findOne({ _id: otherVolunteer }));
     assert.equal(await database.collection('applications').countDocuments({ volunteerId: volunteer }), 0);
+    assert.equal(await database.collection('profileFiles').countDocuments({ ownerId: volunteer }), 0);
   });
   test('organization deletion removes owned listings and their applications while preserving other organizations', async () => {
     const otherListing = (await database.collection('listings').insertOne({ organizationId: otherOrg, kind: 'opportunity', status: 'Published', capacity: 2 })).insertedId;

@@ -9,14 +9,14 @@ import { catalog } from '../routes/catalog.js';
 const uri = process.env.CATALOG_TEST_MONGO_URI;
 describe('public catalog HTTP reads', { skip: !uri && 'Set CATALOG_TEST_MONGO_URI to a disposable local MongoDB URI' }, () => {
   let server, base, org, other, scheduled, flexible;
-  const dbName = 'aidconnect_test_' + randomUUID().replaceAll('-', '');
+  const dbName = 'ac_catalog_' + randomUUID().replaceAll('-', '').slice(0, 20);
   async function read(path, status = 200) {
     const res = await fetch(base + path);
     assert.equal(res.status, status, path);
     return res.json();
   }
   before(async () => {
-    if (!/^mongodb:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(uri)) throw new Error('Use a local test server URI with no database name.');
+    if (!/^mongodb(?:\+srv)?:\/\//.test(uri)) throw new Error('Use an explicitly configured MongoDB test URI.');
     await mongoose.connect(uri, { dbName });
     const users = mongoose.connection.collection('users');
     org = (await users.insertOne({ role: 'organizations', name: 'Coastal group', publicEmail: 'hello@example.org', email: 'private', passwordHash: 'private', token: 'private' })).insertedId;
@@ -35,8 +35,8 @@ describe('public catalog HTTP reads', { skip: !uri && 'Set CATALOG_TEST_MONGO_UR
   });
   after(async () => {
     if (server) await new Promise(resolve => server.close(resolve));
-    if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
-    await mongoose.disconnect();
+    try { if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase(); }
+    finally { await mongoose.disconnect(); }
   });
   it('combines literal search, region, cause and inclusive UTC dates', async () => {
     const response = await read('/catalog?q=%5BA%5D&region=Beirut&cause=Environment&from=2027-01-02&to=2027-01-02');

@@ -64,7 +64,9 @@ function organization(id) {
 async function presentListings(records) {
   const orgs = await PublicOrganization.find({ _id: { $in: records.map(row => row.organizationId) }, role: { $in: organizationRoles } }).select('name').lean();
   const names = new Map(orgs.map(row => [String(row._id), row.name]));
-  return records.map(({ _id, ...row }) => ({ ...row, id: String(_id), organizer: names.get(String(row.organizationId)) || null }));
+  const counts = await Listing.db.collection('applications').aggregate([{ $match: { listingId: { $in: records.map(row => row._id) }, status: { $in: ['Reserved', 'Accepted'] } } }, { $group: { _id: '$listingId', total: { $sum: 1 } } }]).toArray();
+  const confirmed = new Map(counts.map(row => [String(row._id), row.total]));
+  return records.map(({ _id, ...row }) => ({ ...row, id: String(_id), confirmedCount: confirmed.get(String(_id)) || 0, organizer: names.get(String(row.organizationId)) || null }));
 }
 
 function collection(kind, scoped = false) {
