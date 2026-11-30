@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 - Phase 2 catalog and organization read APIs
+
+**Author:** Adam M. Al Dayekh
+
+- Connected the catalog to MongoDB with server-side search, filters, pagination and public listing details.
+- Added organization profile and scoped listing reads for the partner-owned page. Documented the proposed shared model and APIs in Swagger.
+- Verified the HTTP routes with a local MongoDB database and captured the catalog after browser checks. Hosted database verification remains pending.
+
 ## 2026-11-30 — Database integration and login
 
 **Author:** Melissa Mourad

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Container from '../components/Container.jsx';
+import { apiUrl } from '../api/client.js';
 import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
 import volunteerPhoto from '../assets/photos/community-gardening.webp';
 import { Eye, EyeOff } from 'lucide-react';
@@ -35,7 +36,7 @@ export default function Login(){
 
         try{
             //send login details to the backend
-            const response=await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login`,{
+            const response=await fetch(apiUrl('auth/login'),{
                 method:'POST',
                 headers:{
                     'Content-Type':'application/json'
