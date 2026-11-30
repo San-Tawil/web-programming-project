@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-30 — Database integration and login
+
+**Author:** Melissa Mourad
+
+- Connected the backend to MongoDB Atlas.
+- Implemented the login endpoint using MongoDB, bcrypt and JWT.
+- Connected the login page to the backend and removed mock authentication.
+- Updated error handling for invalid credentials.
+- Added JWT storage while preserving Remember me and logout.
+- Tested the login endpoint using Swagger.
+- Tested the login functionality through the frontend.
+
 ## 2026-11-29 — Backend setup and login
 
 **Author** Melissa Mourad
