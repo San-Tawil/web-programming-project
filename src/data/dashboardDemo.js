@@ -16,7 +16,7 @@ const times = {
 };
 
 const organization = { id: 'aidconnect-community', name: 'AidConnect Community' };
-const volunteer = { id: 'maya-haddad', name: 'Maya Haddad' };
+const volunteer = { id: 'hassan-el-tawil', name: 'Hassan El Tawil' };
 
 export const initialDemo = {
   organization,
@@ -135,7 +135,7 @@ export function opportunityEditError(opportunity, opportunities) {
 export function listingStatus(listing, signups) {
   if (listing.cancelled) return 'Cancelled';
   if (isClosed(listing)) return 'Closed';
-  return spotsFilled(signups, listing.id) >= listing.capacity ? 'Full' : 'Open';
+  return Math.max(listing.confirmedCount || 0, spotsFilled(signups, listing.id)) >= listing.capacity ? 'Full' : 'Open';
 }
 
 function signupLabel(listing) {

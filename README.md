@@ -32,11 +32,14 @@ All reads are public. Collection queries accept `q`, `region`, `cause`, `from`, 
 
 ### Verification and handoff
 
-Twelve Node tests passed with a local MongoDB instance, including five endpoint tests. To reproduce, set `CATALOG_TEST_MONGO_URI=mongodb://127.0.0.1:27017` for a running local test server and run `npm test` in the root. The endpoint suite creates and removes its own uniquely named database and skips when the variable is absent. Coverage includes a newly published listing, literal search, combined filters, inclusive end dates, pagination, missing records and private fields. Lint and the frontend build passed. Chromium checks exercised mobile layout, keyboard navigation, refresh, empty results, details and retry.
+All 22 Node tests passed with a local MongoDB replica set, including five endpoint tests. To reproduce, set `CATALOG_TEST_MONGO_URI=mongodb://127.0.0.1:27017` for a running local test server and run `npm test` in the root. The endpoint suite creates and removes its own uniquely named database and skips when the variable is absent. Coverage includes a newly published listing, literal search, combined filters, inclusive end dates, pagination, missing records and private fields. Lint and the frontend build passed. Chromium checks exercised mobile layout, keyboard navigation, refresh, empty results, details and retry.
 
 ![Catalog showing three published local MongoDB listings](docs/screenshots/phase2-catalog.png)
 
 The [model and API handoff](docs/catalog-contract.md) records the proposed contract. The organization page at `/organizations/:id` reads its profile and both paginated listing feeds from the public API. Browser checks covered catalog-to-organizer navigation, refresh, empty feeds, missing profiles, retry and pagination. [Organization page screenshot](docs/screenshots/phase2-organization.png). Team schema confirmation, integration with the protected create/edit and signup actions, and verification against the shared hosted database remain pending. The screenshot shows an isolated local MongoDB database. Phase 1 contribution evidence is recorded separately in [PR #6](https://github.com/San-Tawil/web-programming-project/pull/6).
+## Phase 2 dashboard API
+
+See [dashboard setup, API contracts, demo data and verification](docs/dashboard-api.md). The `features/dashboard-api` branch merges the latest MongoDB login foundation and connects homepage reads, dashboard applications/reservations/reviews, summaries, and profile text updates to Express. Teammate-owned catalog, registration and listing-edit integrations remain separate.
 
 ## Team and page ownership
 
@@ -71,7 +74,7 @@ The production build goes to `dist/`. Use the preview URL to try the production 
 
 ## Optional backend from `feature/login`
 
-The frontend still uses browser-local demo accounts. The shared Express backend is a separate login API and is not yet connected to the frontend forms.
+Login now uses the MongoDB backend. Configure the backend before signing in; the old browser-local registration flow still awaits its separate API integration.
 
 ```bash
 cd backend
@@ -90,7 +93,7 @@ On PowerShell, use `Copy-Item .env.example .env`. Generate the JWT secret using 
 
 | Role         | Email                     | Demo password |
 | ------------ | ------------------------- | ------------- |
-| Volunteer    | `maya@example.com`        | `password123` |
+| Volunteer    | `hassan@example.com`        | `password123` |
 | Organization | `team@aidconnect.example` | `password123` |
 
 1. Visit **Opportunities**, search by title, cause, or location, and combine region, date, and cause filters. Filters stay in the URL and can be cleared together. Open a listing to see its details, then select its organizer to view the organization profile.

@@ -5,8 +5,15 @@ export const mockAccounts = [
   {
     id: "volunteer-demo",
     role: "volunteer",
-    name: "Maya Haddad",
-    email: "maya@example.com",
+    name: "Hassan El Tawil",
+    email: "hassan@example.com",
+    password: "password123",
+  },
+  {
+    id: "melissa-demo",
+    role: "volunteer",
+    name: "Melissa Mourad",
+    email: "melissa@example.com",
     password: "password123",
   },
   {

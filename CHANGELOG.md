@@ -588,3 +588,11 @@ The production build passed and bundled both images. The browser check did not c
 - Used the AidConnect logo as the favicon and replaced the pinned homepage photo with a compact section.
 - Required a letter and a number in registration passwords and cleaned submission documentation.
 - Based on feature/login to retain the shared backend work.
+
+## Phase 2 dashboard API
+
+- Merged the MongoDB login foundation into features/dashboard-api.
+- Added protected application/reservation creation, withdrawal, review and scoped retrieval.
+- Added MongoDB-backed dashboard summaries, profile text updates/account deletion, and public homepage reads.
+- Connected homepage/dashboard data and actions with loading, retry and error feedback.
+- Added capacity-safe transaction handling, Swagger documentation, optional development seed data and Atlas integration tests.

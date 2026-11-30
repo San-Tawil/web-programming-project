@@ -94,7 +94,7 @@ function ListingList({ items, signups, programs, onAction, canViewProfiles }) {
 }
 
 export default function OrganizationDashboard() {
-  const { accountRole, opportunities, signups, organization, volunteerRatings, dispatch } = useDashboardDemo();
+  const { accountRole, opportunities, signups, organization, volunteerRatings, dispatch, apiSummary } = useDashboardDemo();
   const view = useDashboardView(sections);
   const [action, setAction] = useState(null);
   const [params] = useSearchParams();
@@ -139,24 +139,24 @@ export default function OrganizationDashboard() {
   // Prepare the organization's dashboard statistics
   const recordedHours = history.reduce((total, shift) => total + shift.hours, 0);
   const metrics = [
-    { label: 'Applications to review', value: pending.length, href: '#applications', detail: 'Review applications', badge: pending.length ? 'Pending' : undefined },
-    { label: 'Scheduled shifts', value: upcoming.length, href: '#schedule', detail: 'View schedule' },
+    { label: 'Applications to review', value: apiSummary?.pending ?? pending.length, href: '#applications', detail: 'Review applications', badge: pending.length ? 'Pending' : undefined },
+    { label: 'Scheduled shifts', value: apiSummary?.scheduledShifts ?? upcoming.length, href: '#schedule', detail: 'View schedule' },
     { label: 'Volunteer hours logged', value: recordedHours, href: '#listings', detail: 'Manage listings' },
-    { label: 'Open listings', value: owned.filter(item => listingStatus(item, signups) === 'Open').length, href: '#listings', detail: 'View listings' },
+    { label: 'Open listings', value: apiSummary?.openListings ?? owned.filter(item => listingStatus(item, signups) === 'Open').length, href: '#listings', detail: 'View listings' },
   ];
 
   // Set the title of the modal based on the selected action
   const dialogTitle = { shift: 'Add a shift', opportunity: 'Add an opportunity', edit: action?.item?.kind === 'opportunity' ? 'Edit opportunity' : 'Edit shift', cancel: 'Cancel shift', close: 'Close opportunity', delete: 'Delete opportunity' }[action?.mode];
 
   // Handle accepting or declining volunteer applications
-  function review(event, signup, status) {
+  async function review(event, signup, status) {
     const item = owned.find(listing => listing.id === signup.opportunityId);
     if (isClosed(item) || (status === 'Accepted' && listingStatus(item, signups) === 'Full')) {
       setReviewNotice(`This application can no longer be ${status.toLowerCase()}.`);
       return;
     }
     event.currentTarget.closest('section').focus({ preventScroll: true });
-    dispatch({ type: 'review', opportunityId: signup.opportunityId, volunteerId: signup.volunteerId, status });
+    if (!await dispatch({ type: 'review', opportunityId: signup.opportunityId, volunteerId: signup.volunteerId, status })) { setReviewNotice('The review could not be saved. Check the API message.'); return; }
     setReviewNotice(`${status} ${signup.volunteer} for ${item.title}.`);
   }
 
@@ -169,12 +169,12 @@ export default function OrganizationDashboard() {
   }
 
   // Cancel a shift if signup is still open
-  function cancelShift() {
+  async function cancelShift() {
     if (isClosed(action.item)) {
       finishListing(`Signup has already closed for ${action.item.title}.`);
       return;
     }
-    dispatch({ type: 'cancelShift', opportunityId: action.item.id });
+    if (!await dispatch({ type: 'cancelShift', opportunityId: action.item.id })) return;
     finishListing(`${action.item.title} was cancelled.`);
   }
 
@@ -320,9 +320,9 @@ export default function OrganizationDashboard() {
           </p>
           <div className="flex flex-wrap gap-3">
             <button type="button" className={button} onClick={() => setAction(null)}>Go back</button>
-            <button type="button" className={primaryButton} onClick={() => {
+            <button type="button" className={primaryButton} onClick={async () => {
               const closing = action.mode === 'close';
-              dispatch({ type: closing ? 'closeOpportunity' : 'deleteOpportunity', opportunityId: action.item.id });
+              if (!await dispatch({ type: closing ? 'closeOpportunity' : 'deleteOpportunity', opportunityId: action.item.id })) return;
               finishListing(`${action.item.title} was ${closing ? 'closed' : 'deleted'}.`);
             }}>{action.mode === 'close' ? 'Confirm close' : 'Confirm delete'}</button>
           </div>

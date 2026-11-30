@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Container from '../components/Container.jsx';
 import { useCatalogRead } from '../hooks/useCatalogRead.js';
 import OpportunityDetailsPage from './OpportunityDetailsPage.jsx';
@@ -7,6 +7,8 @@ import OpportunityDetailsPage from './OpportunityDetailsPage.jsx';
 // Phase 1 dashboard links still identify local demo records by slug.
 export default function CatalogListingDetails({ resource = 'opportunities' }) {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  if (params.get('from') === 'dashboard') return <OpportunityDetailsPage />;
   if (resource === 'opportunities' && !/^[a-f\d]{24}$/i.test(id)) return <OpportunityDetailsPage />;
   return <PublicDetails path={resource + '/' + encodeURIComponent(id)} />;
 }
