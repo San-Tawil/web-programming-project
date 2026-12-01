@@ -163,6 +163,28 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     const profile = await me.json();
     assert.equal(profile.id, result.user.id);
     assert.equal(profile.passwordHash, undefined);
+    assert.equal(profile.phone, credentials.phone);
+    assert.equal(profile.photoFileId, null);
+  });
+  test('multipart registration files use the same download and replacement storage as profiles', async () => {
+    const body = new FormData();
+    for (const [key, value] of Object.entries({ role: 'volunteer', name: 'Upload test', email: 'upload@example.test', password: 'Upload123!' })) body.append(key, value);
+    body.append('photo', new Blob([png], { type: 'image/png' }), 'photo.png');
+    body.append('cv', new Blob([pdf], { type: 'application/pdf' }), 'cv.pdf');
+    const created = await fetch(base + 'auth/register', { method: 'POST', body });
+    assert.equal(created.status, 201);
+    const account = await created.json();
+    const headers = { Authorization: 'Bearer ' + account.token };
+    let response = await fetch(base + 'files/' + account.user.photoFileId, { headers });
+    assert.equal(response.status, 200);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), png);
+    const replaced = await fetch(base + 'users/me/files/photo', { method: 'PUT', headers: { ...headers, 'Content-Type': 'image/png' }, body: png });
+    assert.equal(replaced.status, 200);
+    response = await fetch(base + 'files/' + account.user.photoFileId, { headers });
+    assert.equal(response.status, 404);
+    assert.equal(await database.collection('files').countDocuments({ ownerId: new ObjectId(account.user.id), kind: 'photo' }), 1);
+    assert.equal((await fetch(base + 'users/me', { method: 'DELETE', headers })).status, 204);
+    assert.equal(await database.collection('files').countDocuments({ ownerId: new ObjectId(account.user.id) }), 0);
   });
   test('contact messages persist only after valid submission', async () => {
     const send = body => fetch(base + 'contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -204,6 +226,8 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     assert.equal(applicant.phone, '+96171123456');
     assert.equal(applicant.website, 'https://example.org');
     assert.equal(applicant.cv.name, 'resume.pdf');
+    assert.ok(applicant.photoFileId && applicant.cvFileId);
+    assert.equal(applicant.cv.path, 'files/' + applicant.cvFileId);
     for (const actor of [volunteer, org]) {
       const response = await fetch(base + `users/${volunteer}/files/cv`, { headers: { Authorization: 'Bearer ' + jwt.sign({ id: String(actor) }, secret) } });
       assert.equal(response.status, 200);
@@ -243,7 +267,7 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     await request('dashboard', volunteer, 'GET', undefined, 401);
     assert.ok(await database.collection('users').findOne({ _id: otherVolunteer }));
     assert.equal(await database.collection('applications').countDocuments({ volunteerId: volunteer }), 0);
-    assert.equal(await database.collection('profileFiles').countDocuments({ ownerId: volunteer }), 0);
+    assert.equal(await database.collection('files').countDocuments({ ownerId: volunteer }), 0);
   });
   test('organization deletion removes owned listings and their applications while preserving other organizations', async () => {
     const otherListing = (await database.collection('listings').insertOne({ organizationId: otherOrg, kind: 'opportunity', status: 'Published', capacity: 2 })).insertedId;

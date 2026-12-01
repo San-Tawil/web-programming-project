@@ -32,7 +32,7 @@ JSON success bodies use `data`, except authentication's `{token,user}` and 204 d
 
 ## Storage and privacy
 
-Photo/CV metadata is stored on the user; bounded binary file contents live in the private `profileFiles` collection. Each upload replaces the owner's previous file of that kind transactionally. File signatures, content types and size limits are checked. MongoDB binary storage avoids relying on an ephemeral backend filesystem. An account deletion also removes profile files, logged hours, plans and ratings. The upload limits keep files below MongoDB's document-size limit.
+User documents store `photoFileId`, `cvFileId` and `cvName`; dashboard responses also provide download metadata for the UI; bounded binary file contents live in the private `files` collection. Each upload replaces the owner's previous file of that kind transactionally. File signatures, content types and size limits are checked. MongoDB binary storage avoids relying on an ephemeral backend filesystem. An account deletion also removes profile files, logged hours, plans and ratings. The upload limits keep files below MongoDB's document-size limit.
 
 Organizers' applicant responses include phone, website, location, bio, tags and file metadata, scoped to applications on their own listings. Public organization pages still expose only the explicit public-contact projection from the catalog API, never the private login email or phone as a fallback.
 
@@ -63,3 +63,11 @@ Signed-in visitors to `/` or `/login` go directly to their role's dashboard. Ope
 `GET /api/catalog` combines the existing opportunity and shift resources for the sidebar catalog. Existing separate resource endpoints remain supported. `PATCH /api/listings/:id/close` closes an opportunity or cancels a shift; the route enforces ownership and does not require changing past schedules. `POST /api/contact` validates and saves messages in MongoDB; it does not send email.
 
 Previously seeded MongoDB records remain database content. This change does not silently delete or rewrite existing accounts or listings; organizations can edit or delete their listings through the API.
+
+## Final merge with opportunity-details and registration fixes
+
+The final branch retains the newer About, Contact, public catalog, organization and opportunity-detail designs. Desktop filters remain in a left sidebar; mobile filters expand on demand. Registration supports JSON and multipart uploads, and the capital-letter rule and independent password visibility controls apply to both account types.
+
+File storage is unified on `files`, `photoFileId`, `cvFileId` and `cvName`. `GET /api/files/:id` uses the current database account and restricts downloads to the owner or an organization reviewing that volunteer. Profile uploads use `PUT /api/users/me/files/:kind`, replace the previous file transactionally and return download metadata. The earlier owner/kind download URL remains as an adapter to the same storage. Applicant responses include the three canonical file fields. Account deletion removes owned `files` documents. `/api/auth/me` explicitly allows profile and file fields without exposing password hashes or internal counters.
+
+The duplicate listing router is consolidated into the transaction-backed listing-write API. Both the final context and the team's `/listings/:id/close` path use that API. The older browser-only registration and account-data fallback remain removed.

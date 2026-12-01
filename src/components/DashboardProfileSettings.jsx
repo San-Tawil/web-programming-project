@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useDashboard } from '../context/DashboardContext.jsx';
 import DashboardAvatar from './DashboardAvatar.jsx';
-import { isValidPhone, isValidWebsite } from '../data/profileValidation.js';
+import { isValidPhone, isValidWebsite } from '../utils/validation.js';
 import FormField from './FormField.jsx';
 import PhoneField, { readPhone } from './PhoneField.jsx';
 import { Modal } from './DashboardUI.jsx';

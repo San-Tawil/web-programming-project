@@ -192,6 +192,7 @@ export default function Login(){
                                         type="button"
                                         onClick={()=>setShowPassword(!showPassword)}
                                         aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        aria-pressed={showPassword}
                                         className="absolute inset-y-1 right-1 flex w-11 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-(--muted) shadow-none hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary)"
                                     >
                                         {showPassword

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { completedListings, isClosed, signupAction } from './listingUtils.js';
-import { isValidPassword } from './profileValidation.js';
+import { isValidPassword } from '../utils/validation.js';
 
 test('completed history derives only ended, uncancelled shifts from saved listings', () => {
   const shift = { id: 'ended', kind: 'shift', date: '2026-01-01', startTime: '09:00', endTime: '11:00' };

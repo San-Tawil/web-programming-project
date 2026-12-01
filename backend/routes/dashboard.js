@@ -4,6 +4,7 @@ import { authMiddleware } from '../middleware/authMiddleware.js';
 
 export { DashboardError, objectId } from '../utils/request.js';
 import { DashboardError, objectId, hasStarted } from '../utils/request.js';
+import { fileReads } from './files.js';
 import { profileFiles } from './profileFiles.js';
 import { activity } from './activity.js';
 import { listingWrites } from './listingWrites.js';
@@ -52,6 +53,7 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
     if (req.actor.role !== role) throw new DashboardError(403, 'This action is not available for your role.');
   };
 
+  router.use(fileReads(getDb));
   router.use(profileFiles(getDb, getClient));
   router.use(activity(getDb));
   router.use(listingWrites(getDb, getClient));
@@ -154,7 +156,7 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
       ? { organizationId: req.actor._id }
       : { $or: [{ status: 'Published' }, { _id: { $in: applications.map(row => row.listingId) } }] }).toArray();
     const users = organization ? await database.collection('users').find({ _id: { $in: applications.map(row => row.volunteerId) } },
-      { projection: { name: 1, location: 1, bio: 1, tags: 1, phone: 1, website: 1, photo: 1, cv: 1 } }).toArray() : [];
+      { projection: { name: 1, location: 1, bio: 1, tags: 1, phone: 1, website: 1, photoFileId: 1, cvFileId: 1, cvName: 1 } }).toArray() : [];
     const counts = await database.collection('applications').aggregate([
       { $match: { listingId: { $in: listings.map(listing => listing._id) }, status: { $in: confirmedStatuses } } },
       { $group: { _id: '$listingId', total: { $sum: 1 } } },
@@ -166,18 +168,24 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
     const ratings = await database.collection('ratings').find({ volunteerId: { $in: organization ? users.map(user => user._id) : [req.actor._id] } }).toArray();
     const ratingsByVolunteer = {};
     for (const rating of ratings) (ratingsByVolunteer[String(rating.volunteerId)] ||= {})[String(rating.organizationId)] = rating.stars;
-    const names = new Map(users.map(user => [String(user._id), user]));
+    const withFiles = user => ({ ...user,
+      photo: user.photoFileId ? { path: `files/${user.photoFileId}`, version: String(user.photoFileId) } : null,
+      cv: user.cvFileId ? { path: `files/${user.cvFileId}`, name: user.cvName, version: String(user.cvFileId) } : null,
+    });
+    const profile = withFiles(req.actor);
+    const names = new Map(users.map(user => [String(user._id), withFiles(user)]));
     const confirmed = applications.filter(row => confirmedStatuses.includes(row.status));
     const confirmedShifts = listings.filter(listing => listing.kind === 'shift' && open(listing) &&
       confirmed.some(application => application.listingId.equals(listing._id))).length;
     res.json({ data: {
       profile: present({ _id: req.actor._id, name: req.actor.name, role: req.actor.role,
-        location: req.actor.location || '', phone: req.actor.phone || '', website: req.actor.website || '', bio: req.actor.bio || '', tags: req.actor.tags || [], photo: req.actor.photo, cv: req.actor.cv }),
+        location: req.actor.location || '', phone: req.actor.phone || '', website: req.actor.website || '', bio: req.actor.bio || '', tags: req.actor.tags || [], description: req.actor.description || '', contactName: req.actor.contactName || '',
+        photo: profile.photo, cv: profile.cv, photoFileId: req.actor.photoFileId || null, cvFileId: req.actor.cvFileId || null, cvName: req.actor.cvName || null }),
       opportunities: listings.map(listing => ({ ...presentListing(listing), confirmedCount: filled.get(String(listing._id)) || 0 })),
       signups: applications.filter(row => row.status !== 'Withdrawn').map(row => ({
         id: String(row._id), opportunityId: String(row.listingId), volunteerId: String(row.volunteerId), status: row.status,
         volunteer: names.get(String(row.volunteerId))?.name || req.actor.name,
-        ...(organization && { phone: names.get(String(row.volunteerId))?.phone, website: names.get(String(row.volunteerId))?.website, photo: names.get(String(row.volunteerId))?.photo, cv: names.get(String(row.volunteerId))?.cv, location: names.get(String(row.volunteerId))?.location, bio: names.get(String(row.volunteerId))?.bio, tags: names.get(String(row.volunteerId))?.tags }),
+        ...(organization && { photoFileId: names.get(String(row.volunteerId))?.photoFileId || null, cvFileId: names.get(String(row.volunteerId))?.cvFileId || null, cvName: names.get(String(row.volunteerId))?.cvName || null, phone: names.get(String(row.volunteerId))?.phone, website: names.get(String(row.volunteerId))?.website, photo: names.get(String(row.volunteerId))?.photo, cv: names.get(String(row.volunteerId))?.cv, location: names.get(String(row.volunteerId))?.location, bio: names.get(String(row.volunteerId))?.bio, tags: names.get(String(row.volunteerId))?.tags }),
       })),
       hoursByVolunteer: { [String(req.actor._id)]: hourEntries.map(({ _id, ...entry }) => ({ ...entry, id: String(_id) })) },
       plannedByVolunteer: { [String(req.actor._id)]: plans.map(plan => String(plan.listingId)) },
@@ -216,7 +224,7 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
     const session = getClient().startSession();
     try {
       await session.withTransaction(async () => {
-        await database.collection('profileFiles').deleteMany({ ownerId: req.actor._id }, { session });
+        await database.collection('files').deleteMany({ ownerId: req.actor._id }, { session });
         await database.collection('hours').deleteMany({ volunteerId: req.actor._id }, { session });
         await database.collection('plans').deleteMany({ volunteerId: req.actor._id }, { session });
         await database.collection('ratings').deleteMany({ $or: [{ volunteerId: req.actor._id }, { organizationId: req.actor._id }] }, { session });

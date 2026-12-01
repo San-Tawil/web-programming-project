@@ -34,6 +34,33 @@ router.use(createRegisterRouter(getDb));
  *     responses:
  *       200:
  *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 token:
+ *                   type: string
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     name:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                     role:
+ *                       type: string
+ *                     photoFileId:
+ *                       type: string
+ *                       nullable: true
+ *                     cvFileId:
+ *                       type: string
+ *                       nullable: true
+ *                     cvName:
+ *                       type: string
+ *                       nullable: true
  *       400:
  *         description: Missing or invalid input
  *       401:
@@ -78,7 +105,10 @@ router.post('/login', async (req, res, next) => {
                 id: user._id.toString(),
                 name: user.name,
                 email: user.email,
-                role: user.role
+                role: user.role,
+                photoFileId: user.photoFileId ? String(user.photoFileId) : null,
+                cvFileId: user.cvFileId ? String(user.cvFileId) : null,
+                cvName: user.cvName ?? null
             }
         });
 
@@ -98,6 +128,28 @@ router.post('/login', async (req, res, next) => {
  *     responses:
  *       200:
  *         description: User retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                 name:
+ *                   type: string
+ *                 email:
+ *                   type: string
+ *                 role:
+ *                   type: string
+ *                 photoFileId:
+ *                   type: string
+ *                   nullable: true
+ *                 cvFileId:
+ *                   type: string
+ *                   nullable: true
+ *                 cvName:
+ *                   type: string
+ *                   nullable: true
  *       401:
  *         description: Missing, invalid or expired token
  *       404:
@@ -111,7 +163,18 @@ router.get('/me', authMiddleware, async (req, res, next) => {
         //find the currently logged-in user
         const user = await getDb().collection('users').findOne(
             { _id: new ObjectId(req.user.id) },
-            { projection: { passwordHash: 0 } }
+            {
+                projection: {
+                    name: 1,
+                    email: 1,
+                    role: 1,
+                    location: 1, phone: 1, website: 1, bio: 1, tags: 1,
+                    contactName: 1, description: 1, createdAt: 1,
+                    photoFileId: 1,
+                    cvFileId: 1,
+                    cvName: 1
+                }
+            }
         );
 
         if (!user) {
@@ -122,7 +185,10 @@ router.get('/me', authMiddleware, async (req, res, next) => {
 
         res.status(200).json({
             ...userData,
-            id: _id.toString()
+            id: _id.toString(),
+            photoFileId: user.photoFileId ? String(user.photoFileId) : null,
+            cvFileId: user.cvFileId ? String(user.cvFileId) : null,
+            cvName: user.cvName ?? null
         });
 
     } catch (error) {

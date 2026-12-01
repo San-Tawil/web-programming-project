@@ -1,4 +1,6 @@
 import { Router, raw } from 'express';
+import { ObjectId } from 'mongodb';
+import { sendFile } from './files.js';
 import { DashboardError, objectId } from '../utils/request.js';
 
 export function validateUpload(kind, bytes, type) {
@@ -24,14 +26,19 @@ export function profileFiles(getDb, getClient) {
     catch { throw new DashboardError(400, 'Invalid filename.'); }
     name = name.replace(/[\x00-\x1f\x7f/\\]/g, '_').slice(0, 150);
     const updatedAt = new Date();
-    const metadata = { name, size: req.body.length, type, path: `users/${req.actor._id}/files/${kind}`, version: updatedAt.toISOString() };
+    const id = new ObjectId();
+    const metadata = { name, size: req.body.length, type, path: `files/${id}`, version: String(id) };
     const session = getClient().startSession();
     try {
       await session.withTransaction(async () => {
-        const result = await getDb().collection('users').updateOne({ _id: req.actor._id }, { $set: { [kind]: metadata } }, { session });
+        const result = await getDb().collection('users').updateOne({ _id: req.actor._id }, {
+          $set: { [kind + 'FileId']: id, ...(kind === 'cv' && { cvName: name }) },
+          $unset: { [kind]: '' },
+        }, { session });
         if (!result.matchedCount) throw new DashboardError(401, 'Please log in again.');
-        await getDb().collection('profileFiles').updateOne({ ownerId: req.actor._id, kind },
-          { $set: { data: req.body, type, name, updatedAt } }, { upsert: true, session });
+        await getDb().collection('files').deleteMany({ ownerId: req.actor._id, kind }, { session });
+        await getDb().collection('files').insertOne({ _id: id, ownerId: req.actor._id, kind,
+          data: req.body, contentType: type, filename: name, size: req.body.length, updatedAt }, { session });
       });
     } finally { await session.endSession(); }
     res.json({ data: metadata });
@@ -39,17 +46,11 @@ export function profileFiles(getDb, getClient) {
   router.get('/users/:id/files/:kind', async (req, res) => {
     const ownerId = objectId(req.params.id);
     if (!['photo', 'cv'].includes(req.params.kind)) throw new DashboardError(400, 'Unknown file type.');
-    if (!ownerId.equals(req.actor._id)) {
-      const allowed = req.actor.role === 'organizations' && await getDb().collection('applications').findOne({
-        volunteerId: ownerId, organizationId: req.actor._id, status: { $in: ['Pending', 'Reserved', 'Accepted', 'Declined'] },
-      });
-      if (!allowed) throw new DashboardError(403, 'This file is private.');
-    }
-    const file = await getDb().collection('profileFiles').findOne({ ownerId, kind: req.params.kind });
-    if (!file) throw new DashboardError(404, 'File not found.');
-    res.set({ 'Content-Type': file.type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store',
-      'Content-Disposition': `${req.params.kind === 'cv' ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(file.name).replace(/'/g, '%27')}` });
-    res.send(Buffer.from(file.data.buffer));
+    const owner = await getDb().collection('users').findOne({ _id: ownerId },
+      { projection: { photoFileId: 1, cvFileId: 1 } });
+    const id = owner?.[req.params.kind + 'FileId'];
+    if (!id) throw new DashboardError(404, 'File not found.');
+    await sendFile(req, res, getDb(), String(id));
   });
   return router;
 }

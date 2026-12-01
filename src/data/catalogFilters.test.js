@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterListings, listingRegion } from './catalogFilters.js';
-import { isValidPassword } from './profileValidation.js';
+import { isValidPassword } from '../utils/validation.js';
 
 const listings = [
   { id: 'program', title: 'Tutoring', cause: 'Education', location: 'Hamra, Beirut', organizationId: 'org' },
@@ -17,8 +17,8 @@ test('catalog combines search, region, cause, date and organization, including l
   assert.equal(listingRegion({ location: 'Beirut' }), 'Beirut');
 });
 
-test('registration requires eight characters with a letter, number and special character', () => {
+test('registration requires eight characters with a capital letter, number and special character', () => {
   for (const password of ['12345678', 'abcdefgh', 'abc123', '!!!!!!!!', 'password123', 'ABCDEF12', 'password123 ']) assert.equal(isValidPassword(password), false);
-  assert.equal(isValidPassword('password123!'), true);
+  assert.equal(isValidPassword('password123!'), false);
   assert.equal(isValidPassword('ABCDEF12@'), true);
 });

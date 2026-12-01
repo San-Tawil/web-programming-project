@@ -11,7 +11,10 @@ export function isValidWebsite(website) {
   }
 }
 
-// Keep the registration rule shared with the account creation boundary.
 export function isValidPassword(password) {
-  return typeof password === 'string' && password.length >= 8 && new TextEncoder().encode(password).length <= 72 && /[a-z]/i.test(password) && /[0-9]/.test(password) && /[^a-z0-9\s]/i.test(password);
+  return password.length >= 8
+    && new TextEncoder().encode(password).length <= 72
+    && /[A-Z]/.test(password)
+    && /[0-9]/.test(password)
+    && /[^a-z0-9\s]/i.test(password);
 }
