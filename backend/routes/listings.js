@@ -128,6 +128,38 @@ router.patch('/:id', guard, async (req, res) => {
     res.json({ data: present(await listings.findOne({ _id: listing._id })) });
 });
 
+// Closes an opportunity's signup, or cancels a shift. Existing applications stay on record.
+router.patch('/:id/close', guard, async (req, res) => {
+    const listing = await getOwnedListing(req.params.id, req.actor);
+    if (listing.status === 'Closed') return res.json({ data: present(listing) });
+
+    const set = {
+        status: 'Closed',
+        updatedAt: new Date(),
+        ...(listing.kind === 'shift' && { cancelled: true }),
+    };
+    await db.collection('listings').updateOne({ _id: listing._id }, { $set: set });
+    res.json({ data: present({ ...listing, ...set }) });
+});
+
+// Removes the listing and its applications; linked shifts become standalone.
+router.delete('/:id', guard, async (req, res) => {
+    const listing = await getOwnedListing(req.params.id, req.actor);
+    const session = client.startSession();
+    try {
+        await session.withTransaction(async () => {
+            await db.collection('applications').deleteMany({ listingId: listing._id }, { session });
+            await db.collection('listings').updateMany(
+                { parentId: listing._id }, { $unset: { parentId: '' } }, { session }
+            );
+            await db.collection('listings').deleteOne({ _id: listing._id }, { session });
+        });
+    } finally {
+        await session.endSession();
+    }
+    res.status(204).end();
+});
+
 router.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     if (error instanceof ApiError) return res.status(error.status).json({ message: error.message });
