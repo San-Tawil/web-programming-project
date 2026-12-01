@@ -11,6 +11,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import Container from '../components/Container.jsx';
+import { dashboardRequest } from '../api/dashboard.js';
 
 const labelClasses='grid gap-2 text-sm font-semibold text-(--text)';
 
@@ -19,9 +20,20 @@ const fieldClasses='w-full rounded-xl border border-(--line) bg-(--panel) px-4 p
 export default function ContactPage() {
   const [notice, setNotice]=useState('');
 
-  function handleSubmit(event) {
+  const [sending, setSending] = useState(false);
+  async function handleSubmit(event) {
     event.preventDefault();
-    setNotice('Your form was validated, but messaging is not currently available. No message was sent.');
+    if (sending) return;
+    const form = event.currentTarget;
+    const body = Object.fromEntries(new FormData(form));
+    setSending(true);
+    setNotice('');
+    try {
+      const result = await dashboardRequest('contact', { method: 'POST', body });
+      setNotice(result.message);
+      form.reset();
+    } catch (error) { setNotice(error.message); }
+    finally { setSending(false); }
   }
 
   return (
@@ -147,7 +159,7 @@ export default function ContactPage() {
             <input
               className={fieldClasses}
               type="text"
-              name="name"
+              name="name" maxLength={120}
               autoComplete="name"
               required
               placeholder="Your name"
@@ -160,7 +172,7 @@ export default function ContactPage() {
             <input
               className={fieldClasses}
               type="email"
-              name="email"
+              name="email" maxLength={254}
               autoComplete="email"
               required
               placeholder="you@example.com"
@@ -172,7 +184,7 @@ export default function ContactPage() {
 
             <textarea
               className={fieldClasses + ' resize-y'}
-              name="message"
+              name="message" maxLength={5000}
               rows={5}
               required
               placeholder="How can we help you?"
@@ -186,17 +198,17 @@ export default function ContactPage() {
             />
 
             <span>
-              Messaging is currently unavailable.
-              This form does not deliver messages.
+              Your message is saved securely for the AidConnect team.
             </span>
           </div>
 
           <button
             type="submit"
+            disabled={sending}
             className="flex cursor-pointer items-center justify-center gap-3 rounded-xl border-0 bg-aid-primary px-6 py-3 font-semibold text-white transition-colors hover:bg-aid-footer"
           >
             <Send size={18} />
-            Validate message
+            {sending ? 'Sending…' : 'Send message'}
           </button>
 
           {notice && (

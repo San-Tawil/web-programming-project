@@ -13,7 +13,7 @@ import {
 import ThemeSwitch from "./ThemeSwitch.jsx";
 import DashboardAvatar from "./DashboardAvatar.jsx";
 import { control } from "./DashboardUI.jsx";
-import { useDashboardDemo } from "../context/DashboardDemoContext.jsx";
+import { useDashboard } from "../context/DashboardContext.jsx";
 
 export default function DashboardNav({
     pageTitle,
@@ -26,7 +26,7 @@ export default function DashboardNav({
 }) {
     const avatarMenu = useRef(null);
     const navigate = useNavigate();
-    const { selectAccount } = useDashboardDemo();
+    const { selectAccount } = useDashboard();
 
     function handleLogout() {
         selectAccount(null);

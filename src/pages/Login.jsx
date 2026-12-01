@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Container from '../components/Container.jsx';
 import { apiUrl } from '../api/client.js';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
+import { useDashboard } from '../context/DashboardContext.jsx';
 import volunteerPhoto from '../assets/photos/community-gardening.webp';
 import { Eye, EyeOff } from 'lucide-react';
 import logo from '../assets/brand/aidconnect-logo.webp';
 
 const rememberedEmailKey = 'aidconnect-remembered-email';
 
-export default function Login() {
-    const navigate = useNavigate();
-    const location = useLocation();
-    const from = location.state?.from;
-    const { selectAccount } = useDashboardDemo();
+export default function Login(){
+    const navigate=useNavigate();
+    const {selectAccount}=useDashboard();
 
     //Fill in the email if the user chose 'Remember me' before
     const [email, setEmail] = useState(
@@ -72,13 +70,7 @@ export default function Login() {
 
             selectAccount(account, rememberMe);
 
-            //Return volunteers to 'Find shifts' if they came from there
-            //Otherwise go to dashboard
-            const destination =
-                account.role === 'volunteer' &&
-                    from === '/volunteer/dashboard?section=find-shifts'
-                    ? from
-                    : `/${account.role}/dashboard`;
+            const destination = `/${account.role}/dashboard`;
 
             navigate(destination, { replace: true });
 
@@ -211,6 +203,7 @@ export default function Login() {
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
                                         aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        aria-pressed={showPassword}
                                         className="absolute inset-y-1 right-1 flex w-11 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-(--muted) shadow-none hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary)"
                                     >
                                         {showPassword

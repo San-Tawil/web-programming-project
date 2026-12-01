@@ -22,7 +22,7 @@ In `backend`, run `npm run seed:demo` **only in a development database**. It ins
 | Melissa Mourad | `melissa@example.com` | `Volunteer123!` |
 | Organization | `team@aidconnect.example` | `Organizer123!` |
 
-These passwords only apply to accounts created by this command. Existing users keep their existing passwords. Login is database-backed; the teammate-owned registration form still requires its separate API integration.
+These passwords only apply to accounts created by this command. Existing users keep their existing passwords. Login and registration are database-backed in the integration branch.
 
 ## Endpoints
 
@@ -57,6 +57,6 @@ Expected errors: 400 invalid input, 401 missing/expired credentials or deleted u
 - Atlas integration coverage: reservation persistence, duplicate/full prevention, wrong-owner rejection, withdrawal, application review, scoped reads, last-place concurrency, profile field restrictions and account deletion.
 - `npm run lint` and `npm run build` validate the frontend.
 
-## Remaining team integration
+## Follow-up integration
 
-Dashboard application/review actions, profile text saves and homepage reads use real API requests. Both role-specific profile settings include account deletion with typed DELETE confirmation, role-specific consequences, and local session cleanup after success. Catalog/organization pages and listing create/edit/delete remain teammate-owned integrations; unsupported authenticated dashboard actions display an error rather than pretending a local reducer saved them. Hours/planning/ratings and photo/CV uploads are not persisted by this slice. No backend deployment is included yet. MongoDB indexes are created at startup; legacy duplicate application documents must be reconciled before introducing the unique index.
+`features/fullstack-integration` adds registration, public catalog/organization pages, listing CRUD, private photo/CV storage, applicant contact details, hours/planning and ratings. See [the integration guide](fullstack-integration.md). Deployment is still separate.

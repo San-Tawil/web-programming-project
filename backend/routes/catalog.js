@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { Listing, publicListingFilter } from '../models/Listing.js';
 import { PublicOrganization, organizationFields, organizationRoles } from '../models/PublicOrganization.js';
-import mongoose from 'mongoose';
 
 export const catalog = Router();
 const fields = 'kind title description region cause location date startTime endTime capacity bring signup organizationId parentId status';
@@ -63,34 +62,11 @@ function organization(id) {
 }
 
 async function presentListings(records) {
-    const orgs = await PublicOrganization.find({
-        _id: { $in: records.map(row => row.organizationId) },
-        role: { $in: organizationRoles }
-    }).select('name').lean();
-
-    const names = new Map(orgs.map(row => [String(row._id), row.name]));
-
-    // Count confirmed applications for each listing
-    const counts = await mongoose.connection.db.collection('applications').aggregate([
-        {
-            $match: {
-                listingId: { $in: records.map(row => row._id) },
-                status: { $in: ['Reserved', 'Accepted'] }
-            }
-        },
-        {
-            $group: { _id: '$listingId', total: { $sum: 1 } }
-        }
-    ]).toArray();
-
-    const filled = new Map(counts.map(row => [String(row._id), row.total]));
-
-    return records.map(({ _id, ...row }) => ({
-        ...row,
-        id: String(_id),
-        organizer: names.get(String(row.organizationId)) || null,
-        confirmedCount: filled.get(String(_id)) || 0
-    }));
+  const orgs = await PublicOrganization.find({ _id: { $in: records.map(row => row.organizationId) }, role: { $in: organizationRoles } }).select('name').lean();
+  const names = new Map(orgs.map(row => [String(row._id), row.name]));
+  const counts = await Listing.db.collection('applications').aggregate([{ $match: { listingId: { $in: records.map(row => row._id) }, status: { $in: ['Reserved', 'Accepted'] } } }, { $group: { _id: '$listingId', total: { $sum: 1 } } }]).toArray();
+  const confirmed = new Map(counts.map(row => [String(row._id), row.total]));
+  return records.map(({ _id, ...row }) => ({ ...row, id: String(_id), confirmedCount: confirmed.get(String(_id)) || 0, organizer: names.get(String(row.organizationId)) || null }));
 }
 
 function collection(kind, scoped = false) {
@@ -98,7 +74,7 @@ function collection(kind, scoped = false) {
     const { match, page, limit } = parseQuery(req.query);
     if (kind) match.kind = kind;
     if (scoped) match.organizationId = (await organization(req.params.id))._id;
-    const choices = { ...publicListingFilter, kind };
+    const choices = { ...publicListingFilter, ...(kind && { kind }) };
     const [records, total, options] = await Promise.all([
       Listing.find(match).select(fields).sort({ date: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
       Listing.countDocuments(match),
@@ -109,6 +85,8 @@ function collection(kind, scoped = false) {
     res.json(response);
   };
 }
+
+catalog.get('/catalog', collection());
 
 for (const [path, kind] of [['opportunities', 'opportunity'], ['shifts', 'shift']]) {
   catalog.get('/' + path, collection(kind));

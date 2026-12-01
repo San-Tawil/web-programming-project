@@ -3,8 +3,11 @@ import { verifyPassword, generateToken } from '../utils/auth.js';
 import { db } from '../config/db.js';
 import { authMiddleware } from '../middleware/authMiddleware.js';
 import { ObjectId } from 'mongodb';
+import { createRegisterRouter } from './register.js';
 
+export function createAuthRouter(getDb = () => db) {
 const router = express.Router();
+router.use(createRegisterRouter(getDb));
 
 /**
  * @swagger
@@ -81,7 +84,7 @@ router.post('/login', async (req, res, next) => {
         }
 
         //find the user
-        const user = await db.collection('users').findOne({
+        const user = await getDb().collection('users').findOne({
             email: email.trim().toLowerCase()
         });
 
@@ -103,8 +106,8 @@ router.post('/login', async (req, res, next) => {
                 name: user.name,
                 email: user.email,
                 role: user.role,
-                photoFileId: user.photoFileId ?? null,
-                cvFileId: user.cvFileId ?? null,
+                photoFileId: user.photoFileId ? String(user.photoFileId) : null,
+                cvFileId: user.cvFileId ? String(user.cvFileId) : null,
                 cvName: user.cvName ?? null
             }
         });
@@ -158,13 +161,15 @@ router.post('/login', async (req, res, next) => {
 router.get('/me', authMiddleware, async (req, res, next) => {
     try {
         //find the currently logged-in user
-        const user = await db.collection('users').findOne(
+        const user = await getDb().collection('users').findOne(
             { _id: new ObjectId(req.user.id) },
             {
                 projection: {
                     name: 1,
                     email: 1,
                     role: 1,
+                    location: 1, phone: 1, website: 1, bio: 1, tags: 1,
+                    contactName: 1, description: 1, createdAt: 1,
                     photoFileId: 1,
                     cvFileId: 1,
                     cvName: 1
@@ -181,8 +186,8 @@ router.get('/me', authMiddleware, async (req, res, next) => {
         res.status(200).json({
             ...userData,
             id: _id.toString(),
-            photoFileId: user.photoFileId ?? null,
-            cvFileId: user.cvFileId ?? null,
+            photoFileId: user.photoFileId ? String(user.photoFileId) : null,
+            cvFileId: user.cvFileId ? String(user.cvFileId) : null,
             cvName: user.cvName ?? null
         });
 
@@ -191,4 +196,6 @@ router.get('/me', authMiddleware, async (req, res, next) => {
     }
 });
 
-export default router;
+return router;
+}
+export default createAuthRouter();

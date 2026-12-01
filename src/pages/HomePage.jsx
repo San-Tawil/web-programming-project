@@ -195,12 +195,11 @@ export default function HomePage() {
       <section aria-labelledby="organization-title" className="border-y border-(--line) bg-(--panel) text-(--text)">
         <Container className="grid items-center gap-8 py-12 md:grid-cols-[1.25fr_1fr]">
           <div className="relative z-10">
-            <h2 id="organization-title">Run a drive or a cleanup? Post it here.</h2>
-            <p>Try posting shifts and reviewing volunteer applications in the organization demo.</p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Link to="/organizations/dashboard" className="inline-flex rounded-md bg-aid-primary px-5 py-3 font-semibold text-white hover:underline">Try the organization dashboard</Link>
-              <Link to="/organizations/register" className="inline-flex min-h-11 items-center font-semibold underline">Post an opportunity</Link>
-            </div>
+          <h2 id="organization-title">Run a drive or a cleanup? Post it here.</h2>
+          <p>Post opportunities, manage shifts, and review volunteer applications.</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link to="/organizations/register" className="inline-flex min-h-11 items-center font-semibold underline">Post an opportunity</Link>
+          </div>
           </div>
           <OrganizationTrail photo={sortingPhoto} />
         </Container>

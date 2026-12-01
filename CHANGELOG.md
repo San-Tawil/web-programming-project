@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-01 - Phase 2 final verification
+
+- Verified hours/planning persist after reload; added saving feedback and prevented repeated clicks.
+- Corrected organization profile help text and added an expired-JWT regression test.
+- Shortened README; added API documentation, test scenarios and 24 light/dark desktop/mobile screenshots.
+- Passed lint, production build, 23 standard tests and 26 MongoDB integration tests. Browser checks used isolated QA records.
+
+
+## 2026-12-01 — Final integration branch merge
+
+- Combined main's updated public pages, opportunity-details API integration, multipart registration and file fields with the persistent dashboard work.
+- Retained password visibility controls, capital-letter validation and the registration scope fix.
+- Unified registration/profile uploads and applicant downloads on the `files` collection; account deletion cleans up the same storage.
+- Retained role-specific dashboard redirects, hours/planning, ratings, profile details, contact persistence and transaction-backed listing writes.
+- Preserved the redesigned pages with desktop sidebar filters and mobile disclosure controls.
+
 ## 2026-12-01 — Backend integration and UI improvements
 
 **Author:** Melissa Mourad

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import FormField from "./FormField.jsx";
 import PhoneField, { readPhone } from "./PhoneField.jsx";
-import { useDashboardDemo } from "../context/DashboardDemoContext.jsx";
+import { useDashboard } from "../context/DashboardContext.jsx";
 import { registerRequest } from "../api/auth.js";
 import {
   isValidPhone,
@@ -56,7 +56,7 @@ function validate(
       "Describe your organization in at least 20 characters.";
   if (!isValidPassword(form.password))
     errors.password =
-      "Use at least 8 characters, including a letter, a number, and a special character.";
+      "Use at least 8 characters, including a capital letter, a number, and a special character.";
   else if (new TextEncoder().encode(form.password).length > 72)
     errors.password = "Password must be 72 bytes or fewer.";
   if (form.confirmPassword !== form.password)
@@ -67,13 +67,14 @@ function validate(
 export default function RegisterForm({ role, children }) {
   const isOrganization = role === "organizations";
   const navigate = useNavigate();
-  const { selectAccount } = useDashboardDemo();
+  const { selectAccount } = useDashboard();
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
   const handleChange = (event) => {
     const { name, value, validity } = event.target;
+    const nextForm = { ...form, [name]: value };
     setForm((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({
       ...current,
@@ -81,6 +82,9 @@ export default function RegisterForm({ role, children }) {
         name === "email" && value && !validity.valid
           ? "Enter a valid email address."
           : undefined,
+      ...((name === 'password' || name === 'confirmPassword') && current.confirmPassword
+        ? { confirmPassword: nextForm.password === nextForm.confirmPassword ? undefined : 'Passwords do not match.' }
+        : {}),
     }));
   };
 
@@ -274,7 +278,7 @@ export default function RegisterForm({ role, children }) {
         >
           {[
             ["At least 8 characters", form.password.length >= 8],
-            ["At least one letter", /[a-z]/i.test(form.password)],
+            ["At least one capital letter", /[A-Z]/.test(form.password)],
             ["At least one number", /[0-9]/.test(form.password)],
             [
               "At least one special character (e.g. !, @, #)",

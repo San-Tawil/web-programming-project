@@ -14,7 +14,7 @@ export function isValidWebsite(website) {
 export function isValidPassword(password) {
   return password.length >= 8
     && new TextEncoder().encode(password).length <= 72
-    && /[a-z]/i.test(password)
+    && /[A-Z]/.test(password)
     && /[0-9]/.test(password)
     && /[^a-z0-9\s]/i.test(password);
 }

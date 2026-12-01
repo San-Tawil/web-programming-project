@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
+import { useDashboard } from '../context/DashboardContext.jsx';
 import {
   isClosed,
   listingStatus,
   shiftDate,
   shiftTime,
   signupAction,
-} from '../data/dashboardDemo.js';
+} from '../data/listingUtils.js';
 import { filterListings } from '../data/catalogFilters.js';
 // All listings use the same card so visitors can compare the details in the same order.
 export const causeColors = {
@@ -21,7 +21,7 @@ export const causeColors = {
 };
 
 function OpportunitySignup({ opportunity }) {
-  const { accountRole, signups, volunteer, dispatch, apiBusy, apiError } = useDashboardDemo();
+  const { accountRole, signups, volunteer, dispatch, apiBusy, apiError } = useDashboard();
   if (!accountRole) {
     return <Link to="/login" className="mt-4 inline-flex min-h-11 w-fit items-center font-semibold text-(--primary) underline">Log in to join</Link>;
   }
@@ -34,7 +34,10 @@ function OpportunitySignup({ opportunity }) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <button type="button" disabled={action.disabled || apiBusy}
-        className="min-h-11 cursor-pointer rounded-md border-0 bg-aid-primary px-3 font-semibold text-white disabled:cursor-default disabled:opacity-60"
+        className={`min-h-11 cursor-pointer rounded-md border px-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-100 ${action.type === 'leave'
+          ? 'border-red-700 bg-transparent text-red-700 enabled:hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:enabled:hover:bg-red-950/30'
+          : 'border-transparent bg-aid-primary text-white enabled:hover:bg-[#184632] disabled:border-(--line) disabled:bg-(--panel) disabled:text-(--muted)'}`}
+        aria-busy={apiBusy || undefined}
         onClick={() => dispatch({ type: action.type, opportunityId: opportunity.id })}>
         {action.label}
       </button>
@@ -66,7 +69,7 @@ function OpportunityCard({ opportunity, featured, shifts }) {
       </dl>
       {featured ? (
         <Link
-          to={`/${isShift && /^[a-f0-9]{24}$/i.test(opportunity.id) ? 'shifts' : 'opportunities'}/${opportunity.id}`}
+          to={`/${opportunity.kind === 'shift' ? 'shifts' : 'opportunities'}/${opportunity.id}`}
           className="mt-4 inline-flex min-h-11 w-fit items-center font-semibold text-(--primary) underline underline-offset-4"
         >
           View details<span className="sr-only">: {title}</span>
@@ -77,7 +80,7 @@ function OpportunityCard({ opportunity, featured, shifts }) {
 
       {!featured && (
         <Link
-          to={`/${isShift && /^[a-f0-9]{24}$/i.test(opportunity.id) ? 'shifts' : 'opportunities'}/${opportunity.id}`}
+          to={`/${opportunity.kind === 'shift' ? 'shifts' : 'opportunities'}/${opportunity.id}`}
           className="mt-4 inline-flex min-h-11 w-fit items-center font-semibold text-(--primary) underline underline-offset-4"
         >
           View details<span className="sr-only">: {title}</span>
@@ -103,7 +106,7 @@ function OpportunityCard({ opportunity, featured, shifts }) {
 }
 
 export default function OpportunityGrid({ featured = false, cause, shiftId, search = '', region = '', date = '', organizationId, items }) {
-  const { opportunities: allOpportunities, accountRole, organization } = useDashboardDemo();
+  const { opportunities: allOpportunities, accountRole, organization } = useDashboard();
   const opportunities = items || (accountRole === 'organizations' && !organizationId
     ? allOpportunities.filter(item => item.organizationId === organization.id)
     : allOpportunities);
@@ -127,7 +130,7 @@ export default function OpportunityGrid({ featured = false, cause, shiftId, sear
     return () => observer.disconnect();
   }, [featured]);
 
-  if (!listings.length) return <p role="status" className="text-(--muted) mt-6">{shiftId ? 'This shift could not be found.' : (search || cause || region || date) ? 'No listings match your filters. Try changing or clearing them.' : accountRole === 'organizations' ? 'No matching listings from your organization.' : 'No sample opportunities are listed here yet.'}</p>;
+  if (!listings.length) return <p role="status" className="text-(--muted) mt-6">{shiftId ? 'This shift could not be found.' : (search || cause || region || date) ? 'No listings match your filters. Try changing or clearing them.' : accountRole === 'organizations' ? 'No matching listings from your organization.' : 'No opportunities are listed here yet.'}</p>;
 
   return (
     <>

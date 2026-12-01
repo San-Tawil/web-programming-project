@@ -7,10 +7,8 @@ import {errorHandler} from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
 import { catalog } from './routes/catalog.js';
 import { dashboard } from './routes/dashboard.js';
-import filesRoutes from './routes/files.js';
 import { home } from './routes/home.js';
-import listingsRoutes from './routes/listings.js';
-import registerRoutes from './routes/register.js';
+import { contact } from './routes/contact.js';
 import swaggerUi from 'swagger-ui-express';
 import {swaggerSpec} from './swagger.js';
 
@@ -28,13 +26,10 @@ app.get('/',(req,res) => {
     res.send('AidConnect API is running');
 });
 
-
 app.use('/api/auth',authRoutes);
-app.use('/api/auth',registerRoutes);
-app.use('/api/listings', listingsRoutes);
-app.use('/api/files', filesRoutes);
-app.use('/api',catalog);
 app.use('/api', home);
+app.use('/api', contact);
+app.use('/api', catalog);
 app.use('/api', dashboard);
 
 //swagger documentation

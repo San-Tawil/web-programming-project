@@ -3,15 +3,17 @@ import React, { useState } from "react";
 import { Modal } from "../components/DashboardUI.jsx";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { causeColors } from "../components/OpportunityGrid.jsx";
-import { useDashboardDemo } from "../context/DashboardDemoContext.jsx";
+import { useDashboard } from "../context/DashboardContext.jsx";
 import DashboardNav from "../components/DashboardNav.jsx";
 import {
+  completedListings,
+  isConfirmed,
   shiftDate,
   shiftTime,
   spotsFilled,
   listingStatus,
   signupAction,
-} from "../data/dashboardDemo.js";
+} from "../data/listingUtils.js";
 import Container from "../components/Container.jsx";
 import {
   ArrowLeft,
@@ -33,7 +35,7 @@ export default function OpportunityDetailsPage({ resource = "opportunities" }) {
     dispatch,
     accountRole, apiBusy, apiError,
     apiMode, apiReady, apiLoading, retryDashboard,
-  } = useDashboardDemo();
+  } = useDashboard();
   const signups=apiMode ? dashboardSignups : [];
   const [searchParams] = useSearchParams();
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -53,7 +55,6 @@ export default function OpportunityDetailsPage({ resource = "opportunities" }) {
     fromDashboard && searchParams.get("section") === "my-applications";
   const organizationView = accountRole === "organizations";
 
-  const completedShift = null;
 
   // Get the listing from the public API or dashboard context
   const publicListing = body?.data;
@@ -124,6 +125,10 @@ export default function OpportunityDetailsPage({ resource = "opportunities" }) {
       item.opportunityId === opportunity.id &&
       item.volunteerId === volunteer.id
   );
+  const completedShift = accountRole === "volunteer" && signup && isConfirmed(signup)
+    ? completedListings([opportunity])[0]
+    : undefined;
+
   // Determine the listing status and available signup action
   const status = completedShift
     ? null
@@ -291,7 +296,7 @@ export default function OpportunityDetailsPage({ resource = "opportunities" }) {
                   )}
                   <span className="text-(--text)">
                     {completedShift
-                      ? `${completedShift.hours} hours completed`
+                      ? `${completedShift.hours} scheduled hours`
                       : availableSpots === null
                         ? "Not specified"
                         : `${availableSpots} ${availableSpots === 1 ? "spot" : "spots"

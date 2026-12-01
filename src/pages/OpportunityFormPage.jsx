@@ -37,16 +37,10 @@ export default function OpportunityFormPage() {
           <p className="mb-0 text-(--muted)">{intros[kind]}</p>
         </div>
         {savedTitle ? (
-          <div
-            role="status"
-            className="grid gap-3 rounded-[22px] border border-(--line) bg-(--panel) p-5 sm:p-6"
-          >
-            <h2 className="mb-0 text-xl break-words">
-              {savedTitle} is now live.
-            </h2>
-            <p className="mb-0 text-(--muted)">
-              Volunteers can find it in the catalog.
-            </p>
+          <div role="status" className="grid gap-3 rounded-[22px] border border-(--line) bg-(--panel) p-5 sm:p-6">
+            <h2 className="mb-0 text-xl break-words">{savedTitle} has been saved to your listings.</h2>
+            <p className="mb-0 text-(--muted)">Your listing is saved and available in your dashboard.</p>
+
             <div className="flex flex-wrap gap-3">
               <Link
                 className="inline-flex min-h-11 items-center rounded-md bg-(--primary) px-4 font-semibold text-white hover:bg-(--primary-strong) dark:text-(--bg)"

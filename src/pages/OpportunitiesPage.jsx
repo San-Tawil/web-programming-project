@@ -1,3 +1,4 @@
+import useMediaQuery from '../hooks/useMediaQuery.js';
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -286,6 +287,7 @@ export default function OpportunitiesPage() {
   }
 
   const shift=params.get('shift');
+  const desktop = useMediaQuery('(min-width: 1024px)');
 
   return (
     <Container className="py-6 md:py-10">
@@ -333,15 +335,19 @@ export default function OpportunitiesPage() {
       {shift && (
         <Link
           className="mt-4 inline-flex items-center gap-2 font-semibold text-(--primary)"
-          to={'/opportunities/' + encodeURIComponent(shift)}
+          to={'/shifts/' + encodeURIComponent(shift)}
         >
           Open selected listing
           <ArrowRight size={17} />
         </Link>
       )}
 
+      <div className="mt-7 grid items-start gap-7 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <aside className="min-w-0 lg:sticky lg:top-24">
+      <details open={desktop}>
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold lg:hidden">Filter listings</summary>
       {/* Filters panel */}
-      <div className="mt-7 rounded-2xl border border-(--line) bg-(--panel) p-5 shadow-sm md:p-7">
+      <div className="rounded-2xl border border-(--line) bg-(--panel) p-5 shadow-sm">
 
         {/* Listing type tabs */}
         <nav
@@ -389,7 +395,7 @@ export default function OpportunitiesPage() {
           key={params.toString()}
           onSubmit={search}
           aria-label="Catalog filters"
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="grid gap-4"
         >
           {filters.map(([key, label, type]) => (
             <div key={key} className="grid gap-2">
@@ -475,11 +481,16 @@ export default function OpportunitiesPage() {
         </form>
       </div>
 
+      </details>
+      </aside>
+      <div className="min-w-0">
       <CatalogResults
         params={params}
         setParams={setParams}
         {...result}
       />
+      </div>
+      </div>
     </Container>
   );
 }
