@@ -56,7 +56,6 @@ function OpportunityCard({ opportunity, featured, shifts }) {
         <p className={`mb-0 rounded-full px-2.5 py-0.5 text-xs font-semibold text-[#11201a] ${causeColors[cause] ?? "bg-[#f6ef9a]"}`}>{cause}</p>
         <span className="text-xs font-medium text-(--muted)">{isShift ? 'Shift' : 'Opportunity'}</span>
       </div>
-      {opportunity.organizationId && <Link to={`/organizations/${opportunity.organizationId}`} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">{opportunity.organizer || 'View organization'}</Link>}
       <Heading className="mt-3 mb-2 text-lg font-bold">{title}</Heading>
       <p className="mb-3 text-sm leading-relaxed text-(--muted) sm:text-base">{description}</p>
       <dl className="mt-auto mb-0 grid gap-1.5 border-t border-(--aid-rule) pt-3 text-sm [&>div]:grid [&>div]:grid-cols-[4rem_1fr] [&>div]:gap-2 [&_dt]:text-(--muted) [&_dd]:m-0 [&_dd]:font-semibold">

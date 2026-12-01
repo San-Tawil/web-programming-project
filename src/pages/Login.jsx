@@ -7,79 +7,84 @@ import volunteerPhoto from '../assets/photos/community-gardening.webp';
 import { Eye, EyeOff } from 'lucide-react';
 import logo from '../assets/brand/aidconnect-logo.webp';
 
-const rememberedEmailKey='aidconnect-remembered-email';
+const rememberedEmailKey = 'aidconnect-remembered-email';
 
-export default function Login(){
-    const navigate=useNavigate();
-    const location=useLocation();
-    const from=location.state?.from;
-    const {selectAccount}=useDashboardDemo();
+export default function Login() {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const from = location.state?.from;
+    const { selectAccount } = useDashboardDemo();
 
     //Fill in the email if the user chose 'Remember me' before
-    const [email,setEmail]=useState(
-        ()=>localStorage.getItem(rememberedEmailKey) || ''
+    const [email, setEmail] = useState(
+        () => localStorage.getItem(rememberedEmailKey) || ''
     );
-    const [password,setPassword]=useState('');
-    const [showPassword,setShowPassword]=useState(false);
-    const [rememberMe,setRememberMe]=useState(
-        ()=>localStorage.getItem(rememberedEmailKey)!==null
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [rememberMe, setRememberMe] = useState(
+        () => localStorage.getItem(rememberedEmailKey) !== null
     );
-    const [loginError,setLoginError]=useState('');
-    const [checking,setChecking]=useState(false);
+    const [loginError, setLoginError] = useState('');
+    const [sessionExpired, setSessionExpired] = useState(
+        () => sessionStorage.getItem('aidconnect-session-expired') === 'true'
+    );
+    const [checking, setChecking] = useState(false);
 
-    async function handleSubmit(e){
+    async function handleSubmit(e) {
         e.preventDefault();
-        if(checking) return;
+        if (checking) return;
+        sessionStorage.removeItem('aidconnect-session-expired');
+        setSessionExpired(false);
 
         setChecking(true);
         setLoginError('');
 
-        try{
+        try {
             //send login details to the backend
-            const response=await fetch(apiUrl('auth/login'),{
-                method:'POST',
-                headers:{
-                    'Content-Type':'application/json'
+            const response = await fetch(apiUrl('auth/login'), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
                 },
-                body:JSON.stringify({email,password})
+                body: JSON.stringify({ email, password })
             });
 
-            const data=await response.json();
+            const data = await response.json();
 
-            if(response.status===401){
+            if (response.status === 401) {
                 setLoginError('invalid-credentials');
                 return;
             }
 
-            if(!response.ok){
+            if (!response.ok) {
                 setLoginError('unavailable');
                 return;
             }
 
-            const account={...data.user,token:data.token};
+            const account = { ...data.user, token: data.token };
 
             //save the email if Remember me is checked
-            if(rememberMe){
-                localStorage.setItem(rememberedEmailKey,account.email);
-            }else{
+            if (rememberMe) {
+                localStorage.setItem(rememberedEmailKey, account.email);
+            } else {
                 localStorage.removeItem(rememberedEmailKey);
             }
 
-            selectAccount(account,rememberMe);
+            selectAccount(account, rememberMe);
 
             //Return volunteers to 'Find shifts' if they came from there
             //Otherwise go to dashboard
-            const destination=
-                account.role==='volunteer' &&
-                from==='/volunteer/dashboard?section=find-shifts'
+            const destination =
+                account.role === 'volunteer' &&
+                    from === '/volunteer/dashboard?section=find-shifts'
                     ? from
                     : `/${account.role}/dashboard`;
 
-            navigate(destination,{replace:true});
+            navigate(destination, { replace: true });
 
-        }catch{
+        } catch {
             setLoginError('unavailable');
-        }finally{
+        } finally {
             setChecking(false);
         }
     }
@@ -128,6 +133,14 @@ export default function Login(){
                         </p>
 
                         <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+                            {sessionExpired && (
+                                <div
+                                    role="alert"
+                                    className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                                >
+                                    Your session has expired. Please log in again.
+                                </div>
+                            )}
                             {/* Email */}
                             <div>
                                 <label
@@ -142,23 +155,22 @@ export default function Login(){
                                     type="email"
                                     required
                                     value={email}
-                                    onChange={(e)=>{
+                                    onChange={(e) => {
                                         setEmail(e.target.value);
                                         setLoginError('');
                                     }}
                                     placeholder="you@example.com"
                                     autoComplete="email"
-                                    aria-invalid={loginError==='invalid-credentials'}
+                                    aria-invalid={loginError === 'invalid-credentials'}
                                     aria-describedby={
-                                        loginError==='invalid-credentials'
+                                        loginError === 'invalid-credentials'
                                             ? 'password-error'
                                             : undefined
                                     }
-                                    className={`w-full rounded-xl border bg-(--bg) px-4 py-3 text-(--text) placeholder:text-(--muted) focus:outline-2 focus:outline-(--primary) ${
-                                        loginError==='invalid-credentials'
-                                            ? 'border-rose-800/60 dark:border-rose-300/60'
-                                            : 'border-(--line)'
-                                    }`}
+                                    className={`w-full rounded-xl border bg-(--bg) px-4 py-3 text-(--text) placeholder:text-(--muted) focus:outline-2 focus:outline-(--primary) ${loginError === 'invalid-credentials'
+                                        ? 'border-rose-800/60 dark:border-rose-300/60'
+                                        : 'border-(--line)'
+                                        }`}
                                 />
                             </div>
 
@@ -177,28 +189,27 @@ export default function Login(){
                                         type={showPassword ? 'text' : 'password'}
                                         required
                                         value={password}
-                                        onChange={(e)=>{
+                                        onChange={(e) => {
                                             setPassword(e.target.value);
                                             setLoginError('');
                                         }}
                                         placeholder="Enter your password"
                                         autoComplete="current-password"
-                                        aria-invalid={loginError==='invalid-credentials'}
+                                        aria-invalid={loginError === 'invalid-credentials'}
                                         aria-describedby={
-                                            loginError==='invalid-credentials'
+                                            loginError === 'invalid-credentials'
                                                 ? 'password-error'
                                                 : undefined
                                         }
-                                        className={`w-full rounded-xl border bg-(--bg) px-4 py-3 pr-14 text-(--text) placeholder:text-(--muted) focus:outline-2 focus:outline-(--primary) ${
-                                            loginError==='invalid-credentials'
-                                                ? 'border-rose-800/60 dark:border-rose-300/60'
-                                                : 'border-(--line)'
-                                        }`}
+                                        className={`w-full rounded-xl border bg-(--bg) px-4 py-3 pr-14 text-(--text) placeholder:text-(--muted) focus:outline-2 focus:outline-(--primary) ${loginError === 'invalid-credentials'
+                                            ? 'border-rose-800/60 dark:border-rose-300/60'
+                                            : 'border-(--line)'
+                                            }`}
                                     />
 
                                     <button
                                         type="button"
-                                        onClick={()=>setShowPassword(!showPassword)}
+                                        onClick={() => setShowPassword(!showPassword)}
                                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                                         className="absolute inset-y-1 right-1 flex w-11 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-(--muted) shadow-none hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary)"
                                     >
@@ -209,7 +220,7 @@ export default function Login(){
                                     </button>
                                 </div>
 
-                                {loginError==='invalid-credentials' && (
+                                {loginError === 'invalid-credentials' && (
                                     <p
                                         id="password-error"
                                         role="alert"
@@ -226,7 +237,7 @@ export default function Login(){
                                     <input
                                         type="checkbox"
                                         checked={rememberMe}
-                                        onChange={(e)=>setRememberMe(e.target.checked)}
+                                        onChange={(e) => setRememberMe(e.target.checked)}
                                         className="h-4 w-4 cursor-pointer accent-(--primary) dark:scheme-dark"
                                     />
                                     Remember me
@@ -240,7 +251,7 @@ export default function Login(){
                                 </details>
                             </div>
 
-                            {loginError==='unavailable' && (
+                            {loginError === 'unavailable' && (
                                 <p
                                     role="alert"
                                     className="m-0 text-sm text-rose-800 dark:text-rose-300"
