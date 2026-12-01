@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
-import { listingStatus, signupAction } from '../data/dashboardDemo.js';
+import { useDashboard } from '../context/DashboardContext.jsx';
+import { listingStatus, signupAction } from '../data/listingUtils.js';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Container from '../components/Container.jsx';
 import { useCatalogRead } from '../hooks/useCatalogRead.js';
 import OpportunityDetailsPage from './OpportunityDetailsPage.jsx';
 
-// Phase 1 dashboard links still identify local demo records by slug.
+// Dashboard links use the authenticated listing data.
 export default function CatalogListingDetails({ resource = 'opportunities' }) {
   const { id } = useParams();
   const [params] = useSearchParams();
-  if (params.get('from') === 'dashboard' || !/^[a-f\d]{24}$/i.test(id)) return <OpportunityDetailsPage />;
+  if (params.get('from') === 'dashboard') return <OpportunityDetailsPage />;
   return <PublicDetails path={resource + '/' + encodeURIComponent(id)} />;
 }
 
@@ -31,7 +31,7 @@ function PublicDetails({ path }) {
 }
 
 function PublicSignup({ item }) {
-  const { accountRole, apiMode, apiBusy, apiError, apiReady, signups, volunteer, dispatch } = useDashboardDemo();
+  const { accountRole, apiMode, apiBusy, apiError, apiReady, signups, volunteer, dispatch } = useDashboard();
   const [notice, setNotice] = useState('');
   if (!accountRole || !apiMode) return <Link className="mt-5 inline-flex min-h-11 items-center font-semibold underline" to="/login">Log in to join</Link>;
   if (accountRole !== 'volunteer') return null;

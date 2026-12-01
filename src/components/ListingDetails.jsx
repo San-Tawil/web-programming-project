@@ -1,5 +1,5 @@
 import React from 'react';
-import { listingStatus, shiftDate, shiftTime, spotsFilled } from '../data/dashboardDemo.js';
+import { listingStatus, shiftDate, shiftTime, spotsFilled } from '../data/listingUtils.js';
 
 export default function ListingDetails({ listing, signups, parent }) {
   const status = listingStatus(listing, signups);

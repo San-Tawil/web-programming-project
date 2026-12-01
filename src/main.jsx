@@ -11,7 +11,7 @@ import {
 
 import AdaptiveNavbar from "./components/AdaptiveNavbar.jsx";
 import { ThemeProvider } from "./context/ThemeContext.jsx";
-import { DashboardDemoProvider, useDashboardDemo } from "./context/DashboardDemoContext.jsx";
+import { DashboardProvider, useDashboard } from "./context/DashboardContext.jsx";
 import Footer from "./components/Footer.jsx";
 
 import HomePage from "./pages/HomePage.jsx";
@@ -71,7 +71,7 @@ function PageSkeleton({ pathname }) {
 }
 
 function App() {
-  const { accountRole } = useDashboardDemo();
+  const { accountRole } = useDashboard();
   const { key, pathname, hash, search } = useLocation();
   const dashboard = /^\/(volunteer|organizations)\/dashboard(?:\/profile)?\/?$/.test(pathname);
   const fromDashboard =
@@ -122,13 +122,13 @@ function App() {
           fallback={<PageSkeleton pathname={pathname} />}
         >
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={accountRole ? <Navigate to={`/${accountRole}/dashboard`} replace /> : <HomePage />} />
             <Route path="/opportunities" element={<OpportunitiesPage />} />
             <Route path="/shifts/:id" element={<OpportunityDetailsPage resource="shifts" />} />
             <Route path="/organizations/:id" element={<OrganizationDetailsPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
-            <Route path="/login" element={<Login />} />
+            <Route path="/login" element={accountRole ? <Navigate to={`/${accountRole}/dashboard`} replace /> : <Login />} />
             <Route path="/register" element={<RegisterPage />} />
 
             <Route
@@ -155,7 +155,7 @@ function App() {
             />
             <Route
               path="/organizations/dashboard"
-              element={<OrganizationDashboard />}
+              element={accountRole === "volunteer" ? <Navigate to="/volunteer/dashboard" replace /> : <OrganizationDashboard />}
             />
 
             <Route
@@ -164,11 +164,11 @@ function App() {
             />
             <Route
               path="/organizations/opportunities/new"
-              element={<OpportunityFormPage />}
+              element={accountRole !== "organizations" ? <Navigate to={accountRole ? "/volunteer/dashboard" : "/login"} replace /> : <OpportunityFormPage />}
             />
             <Route
               path="/organizations/dashboard/profile"
-              element={<OrganizationDashboard />}
+              element={accountRole === "volunteer" ? <Navigate to="/volunteer/dashboard" replace /> : <OrganizationDashboard />}
             />
 
             <Route
@@ -188,9 +188,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ThemeProvider>
       <BrowserRouter>
-        <DashboardDemoProvider>
+        <DashboardProvider>
           <App />
-        </DashboardDemoProvider>
+        </DashboardProvider>
       </BrowserRouter>
     </ThemeProvider>
   </React.StrictMode>,

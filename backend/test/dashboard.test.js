@@ -5,6 +5,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { MongoClient, ObjectId } from 'mongodb';
 import { createAuthRouter } from '../routes/auth.js';
+import { createContactRouter } from '../routes/contact.js';
 import { validateUpload } from '../routes/profileFiles.js';
 import { validateListing } from '../routes/listingWrites.js';
 import { assertOpen, assertCapacity, objectId, createDashboardRouter } from '../routes/dashboard.js';
@@ -94,6 +95,7 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     const app = express();
     app.use(express.json());
     app.use('/api/auth', createAuthRouter(() => database));
+    app.use('/api', createContactRouter(() => database));
     app.use('/api', createDashboardRouter(() => database, () => connection));
     server = app.listen(0, '127.0.0.1');
     await new Promise(resolve => server.once('listening', resolve));
@@ -152,7 +154,24 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     assert.ok(stored.passwordHash && !JSON.stringify(stored).includes(credentials.password));
     assert.equal((await send('auth/register', credentials)).status, 409);
     assert.equal((await send('auth/register', { ...credentials, email: 'weak@example.test', password: 'abc' })).status, 400);
+    for (const password of ['Aa1!' + 'x'.repeat(69), 'Aa1!' + 'é'.repeat(35)]) {
+      assert.equal((await send('auth/register', { ...credentials, email: 'long@example.test', password })).status, 400);
+    }
     assert.equal((await send('auth/login', { email: credentials.email, password: credentials.password })).status, 200);
+    const me = await fetch(base + 'auth/me', { headers: { Authorization: 'Bearer ' + result.token } });
+    assert.equal(me.status, 200);
+    const profile = await me.json();
+    assert.equal(profile.id, result.user.id);
+    assert.equal(profile.passwordHash, undefined);
+  });
+  test('contact messages persist only after valid submission', async () => {
+    const send = body => fetch(base + 'contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    assert.equal((await send({ name: 'Sender', email: 'invalid', message: 'Hello' })).status, 400);
+    assert.equal(await database.collection('messages').countDocuments(), 0);
+    assert.equal((await send({ name: ' Sender ', email: 'SENDER@example.test', message: ' Hello ' })).status, 201);
+    const message = await database.collection('messages').findOne();
+    assert.equal(message.email, 'sender@example.test');
+    assert.equal(message.message, 'Hello');
   });
   test('hours, plans and ratings persist and respect roles and ownership', async () => {
     const created = (await request('hours', volunteer, 'POST', { title: 'Packing', date: '2026-01-01', hours: 2.5 }, 201)).data;
@@ -206,6 +225,12 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     await request(`listings/${created.id}`, org, 'PATCH', { capacity: 1 }, 409);
     await database.collection('listings').insertOne({ parentId: new ObjectId(created.id), organizationId: org, kind: 'shift', status: 'Published', date: new Date('2030-01-01') });
     await request(`listings/${created.id}`, org, 'PATCH', { date: '2030-01-02', startTime: '09:00', endTime: '11:00' }, 409);
+    await request(`listings/${created.id}/close`, otherOrg, 'PATCH', undefined, 403);
+    await request(`listings/${created.id}/close`, org, 'PATCH');
+    assert.equal((await database.collection('listings').findOne({ _id: new ObjectId(created.id) })).status, 'Closed');
+    const pastShift = (await database.collection('listings').insertOne({ organizationId: org, kind: 'shift', status: 'Published', date: new Date('2020-01-01'), startTime: '09:00', endTime: '11:00' })).insertedId;
+    await request(`listings/${pastShift}/close`, org, 'PATCH');
+    assert.equal((await database.collection('listings').findOne({ _id: pastShift })).cancelled, true);
     await request(`listings/${created.id}`, otherOrg, 'DELETE', undefined, 403);
     await request(`listings/${created.id}`, org, 'DELETE', undefined, 204);
     assert.equal(await database.collection('listings').countDocuments({ _id: new ObjectId(created.id) }), 0);

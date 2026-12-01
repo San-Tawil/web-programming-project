@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { registerAccount, dashboardRequest } from "../api/dashboard.js";
 import FormField from "./FormField.jsx";
 import PhoneField, { readPhone } from "./PhoneField.jsx";
-import { useDashboardDemo } from "../context/DashboardDemoContext.jsx";
-import { isValidPhone, isValidWebsite, isValidPassword } from "../data/mockAccounts.js";
+import { useDashboard } from "../context/DashboardContext.jsx";
+import { isValidPhone, isValidWebsite, isValidPassword } from "../data/profileValidation.js";
 
 const emptyForm = {
   firstName: "", lastName: "", organizationName: "", contactName: "",
@@ -41,7 +41,7 @@ function validate(form, emailIsValid, isOrganization, { number, phone, code, inv
 export default function RegisterForm({ role, children }) {
   const isOrganization = role === "organizations";
   const navigate = useNavigate();
-  const { selectAccount } = useDashboardDemo();
+  const { selectAccount } = useDashboard();
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -100,7 +100,7 @@ export default function RegisterForm({ role, children }) {
       if (uploadError) { navigate(`/${account.role}/dashboard/profile`, { replace: true, state: { uploadError: 'Your account was created, but an attachment could not be uploaded. Please select it again and save your profile.' } }); return; }
       navigate(`/${account.role}/dashboard`, { replace: true });
     } catch (error) {
-      setErrors({ form: error.message || "Your account could not be created. Try again." });
+      setErrors(error.status === 409 ? { email: error.message } : { form: error.message || "Your account could not be created. Try again." });
     } finally {
       setSaving(false);
     }

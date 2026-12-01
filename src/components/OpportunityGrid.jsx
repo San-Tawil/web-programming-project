@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
+import { useDashboard } from '../context/DashboardContext.jsx';
 import {
   isClosed,
   listingStatus,
   shiftDate,
   shiftTime,
   signupAction,
-} from '../data/dashboardDemo.js';
+} from '../data/listingUtils.js';
 import { filterListings } from '../data/catalogFilters.js';
 // All listings use the same card so visitors can compare the details in the same order.
 export const causeColors = {
@@ -21,7 +21,7 @@ export const causeColors = {
 };
 
 function OpportunitySignup({ opportunity }) {
-  const { accountRole, signups, volunteer, dispatch, apiBusy, apiError } = useDashboardDemo();
+  const { accountRole, signups, volunteer, dispatch, apiBusy, apiError } = useDashboard();
   if (!accountRole) {
     return <Link to="/login" className="mt-4 inline-flex min-h-11 w-fit items-center font-semibold text-(--primary) underline">Log in to join</Link>;
   }
@@ -107,7 +107,7 @@ function OpportunityCard({ opportunity, featured, shifts }) {
 }
 
 export default function OpportunityGrid({ featured = false, cause, shiftId, search = '', region = '', date = '', organizationId, items }) {
-  const { opportunities: allOpportunities, accountRole, organization } = useDashboardDemo();
+  const { opportunities: allOpportunities, accountRole, organization } = useDashboard();
   const opportunities = items || (accountRole === 'organizations' && !organizationId
     ? allOpportunities.filter(item => item.organizationId === organization.id)
     : allOpportunities);
@@ -131,7 +131,7 @@ export default function OpportunityGrid({ featured = false, cause, shiftId, sear
     return () => observer.disconnect();
   }, [featured]);
 
-  if (!listings.length) return <p role="status" className="text-(--muted) mt-6">{shiftId ? 'This shift could not be found.' : (search || cause || region || date) ? 'No listings match your filters. Try changing or clearing them.' : accountRole === 'organizations' ? 'No matching listings from your organization.' : 'No sample opportunities are listed here yet.'}</p>;
+  if (!listings.length) return <p role="status" className="text-(--muted) mt-6">{shiftId ? 'This shift could not be found.' : (search || cause || region || date) ? 'No listings match your filters. Try changing or clearing them.' : accountRole === 'organizations' ? 'No matching listings from your organization.' : 'No opportunities are listed here yet.'}</p>;
 
   return (
     <>

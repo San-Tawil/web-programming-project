@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
+import { useDashboard } from '../context/DashboardContext.jsx';
 import { loadProfileFile } from '../api/dashboard.js';
 
 export default function useProfileFile(file) {
-  const { fileToken } = useDashboardDemo();
+  const { fileToken } = useDashboard();
   const [result, setResult] = useState(null);
   useEffect(() => {
     if (!file) return;

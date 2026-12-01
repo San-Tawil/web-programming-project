@@ -53,3 +53,13 @@ Hours, plans and ratings are stored separately and included in dashboard respons
 Coverage includes registration then login, upload signatures/sizes and private download access, participant contact visibility, hours/plans/ratings, listing CRUD ownership, catalog filtering/pagination/public-field projections, reservations/review, last-place concurrency and deletion cascades.
 
 Production frontend/backend deployment and a production smoke test remain separate steps.
+
+## Final integration with main
+
+Registration uses the team's registration route and password validators, with duplicate-email handling and the bcrypt 72-byte UTF-8 limit. Authentication retains `/api/auth/me`. All signed-in data comes from the API; browser-only accounts, listings and fictional completed history are no longer used by the app.
+
+Signed-in visitors to `/` or `/login` go directly to their role's dashboard. Opening the other role's dashboard redirects to their own. The homepage has no dashboard trial button. Logged hours are calculated only from persisted time entries; completed shift schedules are displayed separately.
+
+`GET /api/catalog` combines the existing opportunity and shift resources for the sidebar catalog. Existing separate resource endpoints remain supported. `PATCH /api/listings/:id/close` closes an opportunity or cancels a shift; the route enforces ownership and does not require changing past schedules. `POST /api/contact` validates and saves messages in MongoDB; it does not send email.
+
+Previously seeded MongoDB records remain database content. This change does not silently delete or rewrite existing accounts or listings; organizations can edit or delete their listings through the API.

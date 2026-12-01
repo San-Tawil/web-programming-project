@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-01 — Complete persistent full-stack integration
+
+- Integrated the latest registration, authentication and catalog work with persistent files, hours, plans, ratings and organization listing writes.
+- Removed browser-only account/data fallback from the application and redirected signed-in visitors to their own dashboard.
+- Removed homepage dashboard trial navigation and interface demo wording; contact submissions now persist in MongoDB.
+- Fixed close/cancel contracts, ISO date handling, rejoining after withdrawal, and combined catalog discovery.
+- Validated lint, production build, 17 standard tests and 23 disposable-database integration tests. Browser checks verified organization login/homepage redirect and mobile catalog rendering.
+- Deployment remains a separate step; existing MongoDB records are preserved.
+
 ## 2026-11-30 - Public organization page integration
 
 **Author:** Adam M. Al Dayekh

@@ -4,8 +4,8 @@ import DashboardLayout, { DashboardSection, useDashboardView } from '../componen
 import { Badge, EmptyState, Modal } from '../components/DashboardUI.jsx';
 import ShiftCalendar from '../components/ShiftCalendar.jsx';
 import VolunteerProfile, { VolunteerShiftBoard } from '../components/VolunteerProfile.jsx';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
-import { completedShifts, initialDemo, isClosed, isConfirmed, shiftDate, shiftTime } from '../data/dashboardDemo.js';
+import { useDashboard } from '../context/DashboardContext.jsx';
+import { completedListings, isClosed, isConfirmed, shiftDate, shiftTime } from '../data/listingUtils.js';
 
 const textAction = 'min-h-11 cursor-pointer rounded-md border border-(--line) bg-(--panel) px-3 text-sm font-semibold text-(--text) hover:border-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary)';
 const sections = [['overview', 'Overview'], ['my-applications', 'Applications'], ['my-shifts', 'My shifts'], ['find-shifts', 'Find shifts'], ['hours', 'Hours & planning']];
@@ -18,18 +18,18 @@ const applicationCopy = {
 };
 
 export default function VolunteerDashboard() {
-  const { opportunities, signups, volunteer, plannedByVolunteer, hoursByVolunteer, dispatch, apiSummary } = useDashboardDemo();
+  const { opportunities, signups, volunteer, plannedByVolunteer, hoursByVolunteer, dispatch, apiSummary } = useDashboard();
   const view = useDashboardView(sections);
   const [notice, setNotice] = useState('');
   const [reservationToCancel, setReservationToCancel] = useState(null);
   const [appSearch, setAppSearch] = useState('');
   const [appStatus, setAppStatus] = useState('All');
   // Get the volunteer's shifts, applications, bookings, and logged hours
-  const history = volunteer.id === initialDemo.volunteer.id ? completedShifts : [];
   const entries = hoursByVolunteer[volunteer.id] ?? [];
   const shifts = opportunities.filter(item => item.kind === 'shift' && !isClosed(item));
   const mine = signups.filter(signup => signup.volunteerId === volunteer.id);
   const confirmed = opportunities.filter(item => mine.some(signup => signup.opportunityId === item.id && isConfirmed(signup)));
+  const history = completedListings(confirmed);
   const upcoming = confirmed.filter(item => item.kind === 'shift' && !isClosed(item))
     .sort((first, second) => first.date.localeCompare(second.date) || first.startTime.localeCompare(second.startTime));
   const cancelled = confirmed.filter(item => item.cancelled);
@@ -53,7 +53,7 @@ export default function VolunteerDashboard() {
   const metrics = [
     { label: 'Confirmed shifts', value: apiSummary?.confirmedShifts ?? upcoming.length, href: '#next-shift', detail: 'Next shift', badge: upcoming.length ? 'Confirmed' : undefined },
     { label: 'Pending applications', value: apiSummary?.pending ?? pendingApplications.length, href: '#my-applications', detail: 'My applications', badge: pendingApplications.length ? 'Pending' : undefined },
-    { label: 'Hours logged', value: Number([...history, ...entries].reduce((total, shift) => total + shift.hours, 0).toFixed(2)), href: '#hours', detail: 'Hours & planning' },
+    { label: 'Hours logged', value: Number(entries.reduce((total, shift) => total + shift.hours, 0).toFixed(2)), href: '#hours', detail: 'Hours & planning' },
     { label: 'Planned shifts', value: shifts.filter(shift => plannedIds.includes(shift.id)).length, href: '#hours', detail: 'Edit plan' },
   ];
 

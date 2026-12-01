@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
-import { isClosed, listingScheduleError, opportunityEditError, spotsFilled } from '../data/dashboardDemo.js';
+import { useDashboard } from '../context/DashboardContext.jsx';
+import { isClosed, listingScheduleError, opportunityEditError, spotsFilled } from '../data/listingUtils.js';
 
 const field = 'w-full rounded-md border border-(--line) bg-(--bg) px-3 py-2 text-(--text)';
 const causes = [
@@ -9,7 +9,7 @@ const causes = [
 ];
 
 export default function OpportunityForm({ kind, listing, onSave, onCancel }) {
-  const { dispatch, opportunities, organization, signups } = useDashboardDemo();
+  const { dispatch, opportunities, organization, signups } = useDashboard();
   const [parentId, setParentId] = useState(listing?.parentId ?? '');
   const [notice, setNotice] = useState('');
   const isShift = kind === 'shift';

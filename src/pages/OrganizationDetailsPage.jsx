@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Container from '../components/Container.jsx';
 import { useCatalogRead } from '../hooks/useCatalogRead.js';
-import { isValidWebsite } from '../data/mockAccounts.js';
+import { isValidWebsite } from '../data/profileValidation.js';
 
 function OrganizationFeed({ id, kind }) {
   const [params, setParams] = useSearchParams();
@@ -30,11 +30,11 @@ function OrganizationFeed({ id, kind }) {
 
 export default function OrganizationDetailsPage() {
   const { id } = useParams();
-  const { body, error, retry } = useCatalogRead(`organizations/${encodeURIComponent(id)}`);
+  const { body, error, status, retry } = useCatalogRead(`organizations/${encodeURIComponent(id)}`);
   const profile = body?.data;
   return <Container className="py-8 md:py-12">
     <Link to="/opportunities" className="inline-flex min-h-11 items-center font-semibold underline">← Back to opportunities</Link>
-    {error ? <div role="alert"><h1>Organization unavailable</h1><p>{error}</p><button className="min-h-11 underline" onClick={retry}>Retry</button></div>
+    {error ? <div role="alert"><h1>{status === 404 ? 'Organization not found' : 'Organization unavailable'}</h1><p>{error}</p>{status !== 404 && <button className="min-h-11 underline" onClick={retry}>Retry</button>}</div>
       : !profile ? <p role="status">Loading organization…</p> : <>
         <header className="border-b border-(--line) py-6">
           <h1 className="break-words font-display text-4xl font-bold">{profile.name}</h1>

@@ -2,7 +2,7 @@ import React from 'react';
 import useProfileFile from '../hooks/useProfileFile.js';
 import { Link } from 'react-router-dom';
 import DashboardAvatar from './DashboardAvatar.jsx';
-import { isValidWebsite } from '../data/mockAccounts.js';
+import { isValidWebsite } from '../data/profileValidation.js';
 
 export default function ApplicantProfile({ applicant, fromListings, completed, ratings, onRate, ownRating }) {
   const cv = applicant?.cv;

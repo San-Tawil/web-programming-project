@@ -1,3 +1,4 @@
+import { registerRequest } from './auth.js';
 const base = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 export async function dashboardRequest(path, { token, method = 'GET', body, signal } = {}) {
@@ -19,8 +20,6 @@ export async function loadProfileFile(file, token, signal) {
 }
 
 export async function registerAccount(body) {
-  const response = await fetch(`${base}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.message || 'Registration failed.');
+  const result = await registerRequest(body);
   return { ...result.user, token: result.token };
 }

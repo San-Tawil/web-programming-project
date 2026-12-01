@@ -3,7 +3,7 @@ import useMediaQuery from '../hooks/useMediaQuery.js';
 import { Link, useSearchParams } from 'react-router-dom';
 import CauseBadge, { causeBorder } from '../components/CauseBadge.jsx';
 import { useCatalogRead } from '../hooks/useCatalogRead.js';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
+import { useDashboard } from '../context/DashboardContext.jsx';
 
 const filters = [
   ['q', 'Search title, description or location', 'search'], ['region', 'Region', 'text'],
@@ -43,7 +43,7 @@ function CatalogResults({ params, setParams, body, error, retry }) {
 export default function OpportunitiesPage() {
   const desktop = useMediaQuery('(min-width: 1024px)');
   const [params, setParams] = useSearchParams();
-  const { accountRole } = useDashboardDemo();
+  const { accountRole } = useDashboard();
   const query = new URLSearchParams();
   for (const key of ['q', 'region', 'cause', 'from', 'to', 'page', 'limit']) {
     if (params.has(key)) query.set(key, params.get(key));
@@ -67,7 +67,7 @@ export default function OpportunitiesPage() {
       {accountRole ? <Link className="underline" to={'/' + accountRole + '/dashboard'}>My dashboard</Link> :
         <><Link className="underline" to="/login">Log in</Link><Link className="underline" to="/register">Sign up</Link></>}
     </div>
-    {shift && <p><Link className="underline" to={'/opportunities/' + encodeURIComponent(shift)}>Open selected listing</Link></p>}
+    {shift && <p><Link className="underline" to={'/shifts/' + encodeURIComponent(shift)}>Open selected listing</Link></p>}
     <div className="mt-8 grid items-start gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
     <aside className="border-b border-(--line) pb-6 lg:sticky lg:top-24 lg:border-b-0 lg:border-r lg:pr-6">
     <details open={desktop}>

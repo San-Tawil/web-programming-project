@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, EmptyState } from './DashboardUI.jsx';
-import { listingStatus, shiftDate, shiftTime, signupAction, spotsFilled } from '../data/dashboardDemo.js';
+import { listingStatus, shiftDate, shiftTime, signupAction, spotsFilled } from '../data/listingUtils.js';
 
 const row = 'flex flex-wrap items-center justify-between gap-3 py-3';
 const button = 'min-h-11 cursor-pointer rounded-lg border border-(--line) bg-(--panel) px-3 text-sm font-semibold text-(--text) hover:border-(--primary) disabled:cursor-default disabled:opacity-60';
@@ -16,10 +16,10 @@ function shiftHours({ startTime, endTime }) {
   return (minutes(endTime) - minutes(startTime)) / 60;
 }
 
-export default function VolunteerProfile({ shifts, history, entries, plannedIds, dispatch }) {
+export default function VolunteerProfile({ shifts, entries, plannedIds, dispatch }) {
   const [notice, setNotice] = useState('');
   const plannedShifts = shifts.filter(shift => plannedIds.includes(shift.id));
-  const logged = [...history, ...entries].reduce((total, shift) => total + shift.hours, 0);
+  const logged = entries.reduce((total, shift) => total + shift.hours, 0);
   const planned = plannedShifts.reduce((total, shift) => total + shiftHours(shift), 0);
   const today = new Date().toLocaleDateString('sv-SE');
 

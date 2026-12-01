@@ -74,7 +74,7 @@ function collection(kind, scoped = false) {
     const { match, page, limit } = parseQuery(req.query);
     if (kind) match.kind = kind;
     if (scoped) match.organizationId = (await organization(req.params.id))._id;
-    const choices = { ...publicListingFilter, kind };
+    const choices = { ...publicListingFilter, ...(kind && { kind }) };
     const [records, total, options] = await Promise.all([
       Listing.find(match).select(fields).sort({ date: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
       Listing.countDocuments(match),
@@ -85,6 +85,8 @@ function collection(kind, scoped = false) {
     res.json(response);
   };
 }
+
+catalog.get('/catalog', collection());
 
 for (const [path, kind] of [['opportunities', 'opportunity'], ['shifts', 'shift']]) {
   catalog.get('/' + path, collection(kind));

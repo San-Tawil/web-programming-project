@@ -58,6 +58,12 @@ export function listingWrites(getDb, getClient) {
           await listings.deleteOne({ _id: id }, { session });
           return null;
         }
+        if (operation === 'close') {
+          await listings.updateOne({ _id: id }, { $set: {
+            status: 'Closed', closed: true, cancelled: existing.kind === 'shift', updatedAt: new Date(),
+          } }, { session });
+          return { id: String(id), status: 'Closed' };
+        }
         const listing = validateListing(req.body, existing);
         const count = await database.collection('applications').countDocuments({ listingId: id, status: { $in: ['Reserved', 'Accepted'] } }, { session });
         if (listing.capacity < count) throw new DashboardError(409, 'Capacity cannot be less than confirmed participants.');
@@ -80,6 +86,7 @@ export function listingWrites(getDb, getClient) {
   }
   router.post('/listings', (req, res) => write(req, res, 'create'));
   router.patch('/listings/:id', (req, res) => write(req, res, 'update'));
+  router.patch('/listings/:id/close', (req, res) => write(req, res, 'close'));
   router.delete('/listings/:id', (req, res) => write(req, res, 'delete'));
   return router;
 }

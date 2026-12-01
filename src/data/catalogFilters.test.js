@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterListings, listingRegion } from './catalogFilters.js';
-import { isValidPassword } from './mockAccounts.js';
+import { isValidPassword } from './profileValidation.js';
 
 const listings = [
   { id: 'program', title: 'Tutoring', cause: 'Education', location: 'Hamra, Beirut', organizationId: 'org' },

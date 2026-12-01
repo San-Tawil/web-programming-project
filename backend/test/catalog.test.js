@@ -93,5 +93,9 @@ describe('public catalog HTTP reads', { skip: !uri && 'Set CATALOG_TEST_MONGO_UR
     await draft.save();
     assert.equal((await read('/opportunities/' + draft.id)).data.id, draft.id);
     assert.equal((await read('/opportunities')).pagination.total, 2);
+    const combined = await read('/catalog');
+    assert.ok(combined.data.some(item => item.kind === 'shift'));
+    assert.ok(combined.data.some(item => item.kind === 'opportunity'));
+    assert.ok(combined.filters.region.includes('Beirut'));
   });
 });

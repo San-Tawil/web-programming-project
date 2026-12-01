@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
+import { useDashboard } from '../context/DashboardContext.jsx';
 import DashboardAvatar from './DashboardAvatar.jsx';
-import { isValidPhone, isValidWebsite } from '../data/mockAccounts.js';
+import { isValidPhone, isValidWebsite } from '../data/profileValidation.js';
 import FormField from './FormField.jsx';
 import PhoneField, { readPhone } from './PhoneField.jsx';
 import { Modal } from './DashboardUI.jsx';
@@ -13,7 +13,7 @@ const cvLimit = 5 * 1024 * 1024;
 const fileField = 'min-w-0 text-sm file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-(--nav-panel) file:px-3 file:py-2 file:font-semibold file:text-(--primary-strong)';
 
 export default function DashboardProfileSettings({ profile, role }) {
-  const { saveProfile, deleteAccount, apiMode } = useDashboardDemo();
+  const { saveProfile, deleteAccount, apiMode } = useDashboard();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState('');

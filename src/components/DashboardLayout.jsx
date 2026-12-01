@@ -7,7 +7,7 @@ import DashboardProfileSettings from './DashboardProfileSettings.jsx';
 import { Modal, StatCard } from './DashboardUI.jsx';
 import logo from '../assets/brand/aidconnect-logo.webp';
 import DashboardNav from "./DashboardNav.jsx";
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
+import { useDashboard } from '../context/DashboardContext.jsx';
 
 export { Card as DashboardSection } from './DashboardUI.jsx';
 
@@ -38,7 +38,7 @@ export function dashboardSection(path, id) {
 }
 
 export default function DashboardLayout({ title, profile, otherRole, sections, metrics, action, children }) {
-  const { apiMode, apiReady, apiLoading, apiBusy, apiError, retryDashboard } = useDashboardDemo();
+  const { apiMode, apiReady, apiLoading, apiBusy, apiError, retryDashboard } = useDashboard();
   const { key, hash } = useLocation();
   const org = otherRole === 'Volunteer';
   const base = org ? '/organizations/dashboard' : '/volunteer/dashboard';

@@ -3,17 +3,16 @@ import React, { useState } from "react";
 import { Modal } from "../components/DashboardUI.jsx";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { causeColors } from "../components/OpportunityGrid.jsx";
-import { useDashboardDemo } from "../context/DashboardDemoContext.jsx";
+import { useDashboard } from "../context/DashboardContext.jsx";
 import DashboardNav from "../components/DashboardNav.jsx";
 import {
-  completedShifts,
-  initialDemo,
+  completedListings,
   shiftDate,
   shiftTime,
   spotsFilled,
   listingStatus,
   signupAction,
-} from "../data/dashboardDemo.js";
+} from "../data/listingUtils.js";
 import Container from "../components/Container.jsx";
 import {
   ArrowLeft,
@@ -33,7 +32,7 @@ export default function OpportunityDetailsPage() {
     organization,
     dispatch,
     accountRole, apiBusy, apiError, apiMode, apiReady, retryDashboard,
-  } = useDashboardDemo();
+  } = useDashboard();
   const [searchParams] = useSearchParams();
   const [showConfirmation, setShowConfirmation] = useState(false);
   
@@ -48,9 +47,7 @@ export default function OpportunityDetailsPage() {
   const organizationView = accountRole === "organizations";
  
   //Check if shift is completed
-  const completedShift = (!organizationView || organization.id === initialDemo.organization.id) && completedShifts.find(
-  (shift) => shift.id === id
-);
+  const completedShift = completedListings(opportunities).find(item => item.id === id && (!organizationView || item.organizationId === organization.id));
 
 // Find the selected opportunity or completed shift
   const opportunity =

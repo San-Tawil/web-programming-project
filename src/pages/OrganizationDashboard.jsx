@@ -5,8 +5,8 @@ import DashboardLayout, { DashboardSection, useDashboardView } from '../componen
 import { Badge, EmptyState, Modal, ProgressBar, Tabs } from '../components/DashboardUI.jsx';
 import OpportunityForm from '../components/OpportunityForm.jsx';
 import ShiftCalendar from '../components/ShiftCalendar.jsx';
-import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
-import { completedShifts, initialDemo, isClosed, isConfirmed, listingStatus, shiftDate, shiftTime } from '../data/dashboardDemo.js';
+import { useDashboard } from '../context/DashboardContext.jsx';
+import { completedListings, isClosed, isConfirmed, listingStatus, shiftDate, shiftTime } from '../data/listingUtils.js';
 
 
 const button = 'min-h-11 cursor-pointer rounded-md border border-(--line) bg-(--bg) px-3 text-sm font-semibold text-(--text) hover:border-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary) disabled:cursor-default disabled:opacity-60';
@@ -94,7 +94,7 @@ function ListingList({ items, signups, programs, onAction, canViewProfiles }) {
 }
 
 export default function OrganizationDashboard() {
-  const { accountRole, opportunities, signups, organization, volunteerRatings, dispatch, apiSummary } = useDashboardDemo();
+  const { accountRole, opportunities, signups, organization, volunteerRatings, dispatch, apiSummary } = useDashboard();
   const view = useDashboardView(sections);
   const [action, setAction] = useState(null);
   const [params] = useSearchParams();
@@ -108,7 +108,7 @@ export default function OrganizationDashboard() {
 
   // Get the organization's shifts, opportunities, and applications
   const owned = opportunities.filter(item => item.organizationId === organization.id);
-  const history = organization.id === initialDemo.organization.id ? completedShifts : [];
+  const history = completedListings(owned);
   const shifts = owned.filter(item => item.kind === 'shift')
     .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
   const upcoming = shifts.filter(item => !isClosed(item));
@@ -127,7 +127,7 @@ export default function OrganizationDashboard() {
     item.kind === 'shift' && !item.cancelled && new Date(item.date + 'T' + item.endTime) <= new Date() &&
     signups.some(signup => signup.opportunityId === item.id && signup.volunteerId === volunteerId && isConfirmed(signup))
   ).length : 0;
-  const completed = pastConfirmed + (applicant?.volunteerId === initialDemo.volunteer.id ? completedShifts.length : 0);
+  const completed = pastConfirmed;
   const pending = applications.filter(signup => signup.status === 'Pending' && !isClosed(owned.find(item => item.id === signup.opportunityId)));
   const reviewed = applications.filter(signup => signup.status === 'Accepted' || signup.status === 'Declined');
   const matchesApplication = signup => view !== 'applications' ||
@@ -293,10 +293,10 @@ export default function OrganizationDashboard() {
             {applicationsCard}
             {calendar}
             <DashboardSection title="Volunteer activity">
-              <p className="mb-3 text-sm text-(--muted)">Logged hours by month</p>
+              <p className="mb-3 text-sm text-(--muted)">Scheduled hours of completed shifts</p>
               {monthlyHours.length ? <ul className="m-0 grid list-none gap-3 p-0">
                 {monthlyHours.map(([month, hours]) => <li key={month} className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-2 text-sm">
-                  <span>{month}</span><ProgressBar value={hours} max={busiestMonth} label={month + ' logged hours'} /><strong>{hours} h</strong>
+                  <span>{month}</span><ProgressBar value={hours} max={busiestMonth} label={month + ' scheduled hours'} /><strong>{hours} h</strong>
                 </li>)}
               </ul> : <EmptyState>No completed shift hours for this organization yet.</EmptyState>}
             </DashboardSection>
@@ -333,7 +333,7 @@ export default function OrganizationDashboard() {
           </div>
         </> : <OpportunityForm kind={action.item?.kind ?? action.mode} listing={action.item}
           onCancel={() => setAction(null)}
-          onSave={title => finishListing(action.mode === 'edit' ? `${title} was updated.` : `${title} is now in the demo catalog.`)} />}
+          onSave={title => finishListing(action.mode === 'edit' ? `${title} was updated.` : `${title} has been saved to your listings.`)} />}
       </Modal>}
     </DashboardLayout>
   );

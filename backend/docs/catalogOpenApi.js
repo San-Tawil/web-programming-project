@@ -16,6 +16,7 @@ function response(description, example) {
 
 export const catalogPaths = {};
 for (const [path, summary, many, resource] of [
+  ['/catalog', 'Browse published opportunities and shifts together', true, 'shift'],
   ['/opportunities', 'Browse published opportunities', true, 'opportunity'],
   ['/shifts', 'Browse published shifts', true, 'shift'],
   ['/opportunities/{id}', 'Read a published opportunity', false, 'opportunity'],
