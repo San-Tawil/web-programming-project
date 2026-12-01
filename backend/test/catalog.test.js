@@ -39,11 +39,11 @@ describe('public catalog HTTP reads', { skip: !uri && 'Set CATALOG_TEST_MONGO_UR
     finally { await mongoose.disconnect(); }
   });
   it('combines literal search, region, cause and inclusive UTC dates', async () => {
-    const response = await read('/catalog?q=%5BA%5D&region=Beirut&cause=Environment&from=2027-01-02&to=2027-01-02');
+    const response = await read('/shifts?q=%5BA%5D&region=Beirut&cause=Environment&from=2027-01-02&to=2027-01-02');
     assert.deepEqual(response.data.map(row => row.id), [scheduled.id]);
     assert.equal((await read('/opportunities?from=2027-01-01')).pagination.total, 0);
-    for (const q of ['sort','harbor']) assert.equal((await read('/catalog?q=' + q)).pagination.total, 3);
-    assert.equal((await read('/catalog?q=.*')).pagination.total, 0);
+    for (const q of ['sort','harbor']) assert.equal((await read('/opportunities?q=' + q)).pagination.total, 1);
+    assert.equal((await read('/shifts?q=.*')).pagination.total, 0);
   });
   it('paginates filtered rows across owners with a stable order', async () => {
     const first = await read('/shifts?region=Beirut&limit=1');
@@ -61,9 +61,25 @@ describe('public catalog HTTP reads', { skip: !uri && 'Set CATALOG_TEST_MONGO_UR
     const draft = await Listing.findOne({status:'Draft'});
     await read('/opportunities/' + draft.id,404);
   });
+  it('omits cancelled and closed records from public discovery, details and organization feeds', async () => {
+    for (const [record, flag, path] of [[scheduled, 'cancelled', 'shifts'], [flexible, 'closed', 'opportunities']]) {
+      const hidden = await Listing.create({ ...record.toObject(), _id: new mongoose.Types.ObjectId(),
+        status: 'Published', [flag]: true, cause: 'Hidden cause', region: 'Hidden region' });
+      await read('/' + path + '/' + hidden.id, 404);
+      for (const url of ['/' + path, '/organizations/' + org + '/' + path]) {
+        const result = await read(url + '?cause=Hidden%20cause');
+        assert.equal(result.pagination.total, 0);
+        assert.deepEqual(result.data, []);
+        if (result.filters) {
+          assert.ok(!result.filters.cause.includes('Hidden cause'));
+          assert.ok(!result.filters.region.includes('Hidden region'));
+        }
+      }
+    }
+  });
   it('rejects bad inputs and returns consistent errors for missing entities', async () => {
     for (const query of ['from=2027-02-29','to=bad','from=2027-03-01&to=2027-01-02','limit=101','page=0','page=1.5','q=x&q=y']) {
-      assert.ok((await read('/catalog?' + query,400)).error.message);
+      assert.ok((await read('/shifts?' + query,400)).error.message);
     }
     for (const p of ['/shifts/', '/opportunities/', '/organizations/']) {
       assert.ok((await read(p + 'bad',400)).error.message);

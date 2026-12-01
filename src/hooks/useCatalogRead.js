@@ -9,10 +9,10 @@ export function useCatalogRead(path) {
     readApi(path, controller.signal).then(body => {
       if (!controller.signal.aborted) setResult({ path, attempt, body });
     }).catch(error => {
-      if (!controller.signal.aborted) setResult({ path, attempt, error: error.message });
+      if (!controller.signal.aborted) setResult({ path, attempt, error: error.message, status: error.status });
     });
     return () => controller.abort();
   }, [path, attempt]);
   const current = result?.path === path && result.attempt === attempt ? result : null;
-  return { body: current?.body, error: current?.error, retry: () => setAttempt(n => n + 1) };
+  return { body: current?.body, error: current?.error, status: current?.status, retry: () => setAttempt(n => n + 1) };
 }

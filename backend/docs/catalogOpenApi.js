@@ -16,7 +16,6 @@ function response(description, example) {
 
 export const catalogPaths = {};
 for (const [path, summary, many, resource] of [
-  ['/catalog', 'Browse opportunities and shifts together', true],
   ['/opportunities', 'Browse published opportunities', true, 'opportunity'],
   ['/shifts', 'Browse published shifts', true, 'shift'],
   ['/opportunities/{id}', 'Read a published opportunity', false, 'opportunity'],
@@ -28,7 +27,7 @@ for (const [path, summary, many, resource] of [
   const hasId = path.includes('{id}');
   const item = resource === 'organization' ? org : { ...listing, kind: resource || 'shift' };
   const body = many ? { data: [item], pagination: { page:1, limit:12, total:1, totalPages:1 } } : { data:item };
-  if (path === '/catalog') body.filters = { region: ['Beirut'], cause: ['Environment'] };
+  if (many && !hasId) body.filters = { region: ['Beirut'], cause: ['Environment'] };
   const responses = {
     200: response('Successful read', body),
     400: response('Invalid ID or query parameters', { error: { message: 'Invalid request parameters.' } }),
