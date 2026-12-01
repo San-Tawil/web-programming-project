@@ -7,7 +7,7 @@ export const isValidPassword = (password) =>
     typeof password === 'string' &&
     password.length >= 8 &&
     Buffer.byteLength(password, 'utf8') <= 72 &&
-    /[a-z]/i.test(password) &&
+    /[A-Z]/.test(password) &&
     /[0-9]/.test(password) &&
     /[^a-z0-9\s]/i.test(password);
 

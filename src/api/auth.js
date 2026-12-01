@@ -11,7 +11,9 @@ export async function registerRequest(payload) {
   const response = await fetch(`${base}/api/auth/register`, { method: 'POST', body });
   const result = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = new Error(result?.message || 'Could not create your account. Please try again.');
+    const error = new Error(response.status >= 500
+      ? 'The server could not create your account. Please try again shortly.'
+      : result?.message || 'Could not create your account. Please try again.');
     error.status = response.status;
     throw error;
   }
