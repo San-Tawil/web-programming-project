@@ -7,6 +7,7 @@ import {errorHandler} from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
 import { catalog } from './routes/catalog.js';
 import { dashboard } from './routes/dashboard.js';
+import filesRoutes from './routes/files.js';
 import { home } from './routes/home.js';
 import listingsRoutes from './routes/listings.js';
 import registerRoutes from './routes/register.js';
@@ -31,6 +32,7 @@ app.get('/',(req,res) => {
 app.use('/api/auth',authRoutes);
 app.use('/api/auth',registerRoutes);
 app.use('/api/listings', listingsRoutes);
+app.use('/api/files', filesRoutes);
 app.use('/api',catalog);
 app.use('/api', home);
 app.use('/api', dashboard);
