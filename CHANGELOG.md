@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-01 — Public catalog UI improvements
+
+**Author:** Melissa Mourad
+
+- Redesigned the opportunities catalog and organization details pages.
+- Improved listing cards, filters, icons and responsive layouts.
+- Removed redundant login and signup links.
+- Preserved API integration and dark mode support.
+
 ## 2026-12-01 — Opportunity details backend integration
 
 **Author:** Melissa Mourad
