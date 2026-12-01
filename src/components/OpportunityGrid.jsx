@@ -34,7 +34,10 @@ function OpportunitySignup({ opportunity }) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <button type="button" disabled={action.disabled || apiBusy}
-        className="min-h-11 cursor-pointer rounded-md border-0 bg-aid-primary px-3 font-semibold text-white disabled:cursor-default disabled:opacity-60"
+        className={`min-h-11 cursor-pointer rounded-md border px-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-100 ${action.type === 'leave'
+          ? 'border-red-700 bg-transparent text-red-700 enabled:hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:enabled:hover:bg-red-950/30'
+          : 'border-transparent bg-aid-primary text-white enabled:hover:bg-[#184632] disabled:border-(--line) disabled:bg-(--panel) disabled:text-(--muted)'}`}
+        aria-busy={apiBusy || undefined}
         onClick={() => dispatch({ type: action.type, opportunityId: opportunity.id })}>
         {action.label}
       </button>
