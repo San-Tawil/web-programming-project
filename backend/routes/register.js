@@ -1,0 +1,47 @@
+import express from 'express';
+import {
+    isValidEmail, isValidPassword, isValidPhone, isValidWebsite
+} from '../utils/validation.js';
+
+const router = express.Router();
+const roles = ['volunteer', 'organizations'];
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+
+router.post('/register', async (req, res, next) => {
+    try {
+        const body = req.body || {};
+        const { role, password } = body;
+        const name = text(body.name);
+        const email = text(body.email).toLowerCase();
+        const phone = text(body.phone);
+        const website = text(body.website);
+        const location = text(body.location);
+        const contactName = text(body.contactName);
+        const description = text(body.description);
+        const fail = (message) => res.status(400).json({ message });
+
+        if (!roles.includes(role)) return fail('Choose a valid account type.');
+        if (!name || name.length > 100) return fail('Enter a valid name.');
+        if (!isValidEmail(email)) return fail('Enter a valid email address.');
+        if (!isValidPassword(password)) {
+            return fail('Use at least 8 characters, including a letter, a number, and a special character.');
+        }
+        if (phone && !isValidPhone(phone)) return fail('Enter a valid phone number.');
+        if (website && !isValidWebsite(website)) return fail('Enter a website URL starting with https:// or http://.');
+        if (location.length > 200) return fail('Location is too long.');
+
+        if (role === 'organizations') {
+            if (!location) return fail('Enter where your organization is based.');
+            if (!contactName) return fail('Enter a contact person.');
+            if (description.length < 20 || description.length > 2000) {
+                return fail('Describe your organization in 20 to 2000 characters.');
+            }
+        }
+
+        res.status(501).json({ message: 'Not implemented' }); // replaced in commit 3
+    } catch (error) {
+        next(error);
+    }
+});
+
+export default router;
