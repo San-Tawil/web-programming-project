@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-01 — About and Contact page improvements
+
+**Author:** Melissa Mourad
+
+- Redesigned the About and Contact pages.
+- Replaced placeholder content with AidConnect-specific information.
+- Improved responsive layouts and dark mode styling.
+- Updated contact form design and validation feedback.
+
 ## 2026-12-01 — Public catalog UI improvements
 
 **Author:** Melissa Mourad
