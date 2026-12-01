@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Listing } from '../models/Listing.js';
+import { Listing, publicListingFilter } from '../models/Listing.js';
 import { PublicOrganization, organizationFields, organizationRoles } from '../models/PublicOrganization.js';
 
 export const catalog = Router();
@@ -36,7 +36,7 @@ function parseQuery(query) {
     if (!allowed.includes(key) || typeof value !== 'string' || value.length > 200)
       throw new RequestError(400, 'Unknown, repeated or oversized query parameter.');
   }
-  const match = { status: 'Published' };
+  const match = { ...publicListingFilter };
   if (query.q?.trim()) {
     const escaped = query.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     match.$or = ['title','description','location'].map(field => ({ [field]: new RegExp(escaped, 'i') }));
@@ -72,11 +72,10 @@ function collection(kind, scoped = false) {
     const { match, page, limit } = parseQuery(req.query);
     if (kind) match.kind = kind;
     if (scoped) match.organizationId = (await organization(req.params.id))._id;
-    const published = { status: 'Published' };
     const [records, total, options] = await Promise.all([
       Listing.find(match).select(fields).sort({ date: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
       Listing.countDocuments(match),
-      kind ? null : Promise.all([Listing.distinct('region', published), Listing.distinct('cause', published)])
+      kind ? null : Promise.all([Listing.distinct('region', publicListingFilter), Listing.distinct('cause', publicListingFilter)])
     ]);
     const response = { data: await presentListings(records), pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
     if (options) response.filters = { region: options[0].sort(), cause: options[1].sort() };
@@ -90,7 +89,7 @@ for (const [path, kind] of [['opportunities', 'opportunity'], ['shifts', 'shift'
   catalog.get('/organizations/:id/' + path, collection(kind, true));
   catalog.get('/' + path + '/:id', async (req, res) => {
     checkId(req.params.id);
-    const listing = await Listing.findOne({ _id: req.params.id, kind, status: 'Published' }).select(fields).lean();
+    const listing = await Listing.findOne({ _id: req.params.id, kind, ...publicListingFilter }).select(fields).lean();
     if (!listing) throw new RequestError(404, 'Listing not found.');
     const [data] = await presentListings([listing]);
     res.json({ data });

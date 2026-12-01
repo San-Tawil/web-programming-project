@@ -61,6 +61,22 @@ describe('public catalog HTTP reads', { skip: !uri && 'Set CATALOG_TEST_MONGO_UR
     const draft = await Listing.findOne({status:'Draft'});
     await read('/opportunities/' + draft.id,404);
   });
+  it('omits cancelled and closed records from public discovery, details and organization feeds', async () => {
+    for (const [record, flag, path] of [[scheduled, 'cancelled', 'shifts'], [flexible, 'closed', 'opportunities']]) {
+      const hidden = await Listing.create({ ...record.toObject(), _id: new mongoose.Types.ObjectId(),
+        status: 'Published', [flag]: true, cause: 'Hidden cause', region: 'Hidden region' });
+      await read('/' + path + '/' + hidden.id, 404);
+      for (const url of ['/catalog', '/' + path, '/organizations/' + org + '/' + path]) {
+        const result = await read(url + '?cause=Hidden%20cause');
+        assert.equal(result.pagination.total, 0);
+        assert.deepEqual(result.data, []);
+        if (result.filters) {
+          assert.ok(!result.filters.cause.includes('Hidden cause'));
+          assert.ok(!result.filters.region.includes('Hidden region'));
+        }
+      }
+    }
+  });
   it('rejects bad inputs and returns consistent errors for missing entities', async () => {
     for (const query of ['from=2027-02-29','to=bad','from=2027-03-01&to=2027-01-02','limit=101','page=0','page=1.5','q=x&q=y']) {
       assert.ok((await read('/catalog?' + query,400)).error.message);

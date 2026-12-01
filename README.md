@@ -32,7 +32,7 @@ All reads are public. Collection queries accept `q`, `region`, `cause`, `from`, 
 
 ### Verification and handoff
 
-All 22 Node tests passed with a local MongoDB replica set, including five endpoint tests. To reproduce, set `CATALOG_TEST_MONGO_URI=mongodb://127.0.0.1:27017` for a running local test server and run `npm test` in the root. The endpoint suite creates and removes its own uniquely named database and skips when the variable is absent. Coverage includes a newly published listing, literal search, combined filters, inclusive end dates, pagination, missing records and private fields. Lint and the frontend build passed. Chromium checks exercised mobile layout, keyboard navigation, refresh, empty results, details and retry.
+All 23 Node tests passed with a local MongoDB replica set, including five endpoint tests. To reproduce, set `CATALOG_TEST_MONGO_URI=mongodb://127.0.0.1:27017` for a running local test server and run `npm test` in the root. The endpoint suite creates and removes its own uniquely named database and skips when the variable is absent. Coverage includes a newly published listing, literal search, combined filters, inclusive end dates, pagination, missing records and private fields. Lint and the frontend build passed. Chromium checks exercised mobile layout, keyboard navigation, refresh, empty results, details and retry.
 
 ![Catalog showing three published local MongoDB listings](docs/screenshots/phase2-catalog.png)
 
