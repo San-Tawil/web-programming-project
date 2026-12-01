@@ -123,10 +123,28 @@ export default function HomePage() {
       <section aria-labelledby="how-title" className="border-t border-(--aid-rule)">
         <Container className="py-12">
           <h2 id="how-title">How it works</h2>
-          <ol className="grid gap-6 pl-5 sm:grid-cols-3">
-            <li><strong>Find a shift.</strong> Check the date, meeting location, and signup type.</li>
-            <li><strong>Reserve a spot or apply.</strong> Open signup confirms your spot immediately. Approval-required shifts need a decision from the organizer.</li>
-            <li><strong>See your status in your dashboard.</strong> Check your reservations and whether your applications are pending, accepted, or declined.</li>
+
+          <ol className="mt-6 grid list-none gap-4 p-0 sm:grid-cols-3">
+            <li className="rounded-xl border border-(--aid-rule) bg-(--aid-surface) p-5">
+              <strong>1. Find a shift.</strong>
+              <p className="mt-2 mb-0">
+                Check the date, meeting location, and signup type.
+              </p>
+            </li>
+
+            <li className="rounded-xl border border-(--aid-rule) bg-(--aid-surface) p-5">
+              <strong>2. Reserve a spot or apply.</strong>
+              <p className="mt-2 mb-0">
+                Open signup confirms your spot immediately. Approval-required shifts need a decision from the organizer.
+              </p>
+            </li>
+
+            <li className="rounded-xl border border-(--aid-rule) bg-(--aid-surface) p-5">
+              <strong>3. See your status in your dashboard.</strong>
+              <p className="mt-2 mb-0">
+                Check your reservations and whether your applications are pending, accepted, or declined.
+              </p>
+            </li>
           </ol>
         </Container>
       </section>
