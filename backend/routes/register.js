@@ -9,7 +9,53 @@ import {
 const router = express.Router();
 const roles = ['volunteer', 'organizations'];
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
-
+/**
+ * @swagger
+ * /api/auth/register:
+ *   post:
+ *     summary: Create a volunteer or organization account
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [role, name, email, password]
+ *             properties:
+ *               role:
+ *                 type: string
+ *                 enum: [volunteer, organizations]
+ *               name:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               password:
+ *                 type: string
+ *                 format: password
+ *               phone:
+ *                 type: string
+ *               website:
+ *                 type: string
+ *               location:
+ *                 type: string
+ *               contactName:
+ *                 type: string
+ *                 description: Required for organizations
+ *               description:
+ *                 type: string
+ *                 description: Required for organizations (20+ characters)
+ *     responses:
+ *       201:
+ *         description: Account created; returns a JWT and the user
+ *       400:
+ *         description: Invalid input
+ *       409:
+ *         description: Email already in use
+ *       500:
+ *         description: Server error
+ */
 router.post('/register', async (req, res, next) => {
     try {
         const body = req.body || {};
