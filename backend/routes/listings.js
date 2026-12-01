@@ -57,7 +57,76 @@ async function getOwnedListing(id, actor) {
     return listing;
 }
 
-// ---- routes go above this line ----
+const editableFields = ['title', 'description', 'cause', 'location', 'capacity', 'signup', 'date', 'startTime', 'endTime'];
+
+router.patch('/:id', guard, async (req, res) => {
+    const listing = await getOwnedListing(req.params.id, req.actor);
+    if (listing.status !== 'Published' || listing.cancelled) {
+        throw new ApiError(409, 'Closed listings cannot be edited.');
+    }
+    if (listing.date && startOf(listing) <= beirutNow()) {
+        throw new ApiError(409, 'Listings that have already started cannot be edited.');
+    }
+
+    const changes = Object.fromEntries(
+        Object.entries(req.body || {}).filter(([key]) => editableFields.includes(key))
+    );
+    if (!Object.keys(changes).length) throw new ApiError(400, 'Provide fields to update.');
+
+    const hasParent = Boolean(listing.parentId);
+    const { error, value } = validateListing({
+        ...listing,
+        date: listing.date ? dayOf(listing.date) : '',
+        region: listing.region === listing.location ? (changes.location ?? listing.location) : listing.region,
+        ...changes,
+    }, { inherited: hasParent, scheduleOptional: !listing.date });
+    if (error) throw new ApiError(400, error);
+
+    const listings = db.collection('listings');
+
+    // capacity cannot drop below the volunteers already confirmed
+    const filled = await db.collection('applications').countDocuments({
+        listingId: listing._id, status: { $in: ['Reserved', 'Accepted'] },
+    });
+    if (value.capacity < filled) {
+        throw new ApiError(409, `Capacity cannot be lower than the ${filled} confirmed volunteers.`);
+    }
+
+    // keep shifts and their opportunity consistent
+    if (value.date) {
+        const newStart = `${dayOf(value.date)}T${value.startTime}`;
+        if (hasParent) {
+            const parent = await listings.findOne({ _id: listing.parentId });
+            if (parent?.date && newStart < startOf(parent)) {
+                throw new ApiError(409, 'A shift cannot start before its program.');
+            }
+        } else if (listing.kind === 'opportunity') {
+            const shifts = await listings.find({
+                parentId: listing._id, status: 'Published', cancelled: { $ne: true }, date: { $exists: true },
+            }).toArray();
+            if (shifts.some((shift) => startOf(shift) < newStart)) {
+                throw new ApiError(409, 'The opportunity cannot start after one of its linked shifts.');
+            }
+        }
+    }
+
+    // shifts inside a program keep the program's cause, location and description
+    const keys = [
+        'title', 'capacity', 'signup',
+        ...(hasParent ? [] : ['description', 'cause', 'location', 'region']),
+        ...(value.date ? ['date', 'startTime', 'endTime'] : []),
+    ];
+    const set = { ...Object.fromEntries(keys.map((key) => [key, value[key]])), updatedAt: new Date() };
+
+    await listings.updateOne({ _id: listing._id }, { $set: set });
+    if (listing.kind === 'opportunity') {
+        await listings.updateMany({ parentId: listing._id }, {
+            $set: { cause: set.cause, location: set.location, region: set.region, description: set.description },
+        });
+    }
+
+    res.json({ data: present(await listings.findOne({ _id: listing._id })) });
+});
 
 router.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
