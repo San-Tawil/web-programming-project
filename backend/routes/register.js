@@ -1,3 +1,5 @@
+import { ObjectId, Binary } from 'mongodb';
+import { acceptUploads, checkUpload, detectType, safeFilename } from '../utils/fileUpload.js';
 import bcrypt from 'bcrypt';
 import { db } from '../config/db.js';
 import { generateToken } from '../utils/auth.js';
@@ -14,6 +16,7 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
  * /api/auth/register:
  *   post:
  *     summary: Create a volunteer or organization account
+ *     description: "Send JSON, or multipart/form-data when uploading a photo or CV (volunteers only)."
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -23,40 +26,55 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
  *             type: object
  *             required: [role, name, email, password]
  *             properties:
- *               role:
- *                 type: string
- *                 enum: [volunteer, organizations]
- *               name:
- *                 type: string
- *               email:
- *                 type: string
- *                 format: email
- *               password:
- *                 type: string
- *                 format: password
- *               phone:
- *                 type: string
- *               website:
- *                 type: string
- *               location:
- *                 type: string
- *               contactName:
- *                 type: string
- *                 description: Required for organizations
- *               description:
- *                 type: string
- *                 description: Required for organizations (20+ characters)
+ *               role: { type: string, enum: [volunteer, organizations] }
+ *               name: { type: string, maxLength: 100 }
+ *               email: { type: string, format: email }
+ *               password: { type: string, format: password, description: "8 to 72 bytes, with a letter, a number and a special character" }
+ *               phone: { type: string }
+ *               website: { type: string, description: "Must start with http:// or https://" }
+ *               location: { type: string }
+ *               contactName: { type: string, description: "Required for organizations" }
+ *               description: { type: string, description: "Required for organizations, 20 to 2000 characters" }
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [role, name, email, password]
+ *             properties:
+ *               role: { type: string, enum: [volunteer, organizations] }
+ *               name: { type: string, maxLength: 100 }
+ *               email: { type: string, format: email }
+ *               password: { type: string, format: password, description: "8 to 72 bytes, with a letter, a number and a special character" }
+ *               phone: { type: string }
+ *               website: { type: string, description: "Must start with http:// or https://" }
+ *               location: { type: string }
+ *               contactName: { type: string, description: "Required for organizations" }
+ *               description: { type: string, description: "Required for organizations, 20 to 2000 characters" }
+ *               photo: { type: string, format: binary, description: "Volunteers only. JPG, PNG or WebP up to 2 MB" }
+ *               cv: { type: string, format: binary, description: "Volunteers only. PDF up to 5 MB" }
  *     responses:
  *       201:
- *         description: Account created; returns a JWT and the user
- *       400:
- *         description: Invalid input
- *       409:
- *         description: Email already in use
- *       500:
- *         description: Server error
+ *         description: "Account created; returns a JWT and the user"
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 token: { type: string }
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id: { type: string }
+ *                     name: { type: string }
+ *                     email: { type: string }
+ *                     role: { type: string }
+ *                     photoFileId: { type: string, description: "Present when a photo was uploaded" }
+ *                     cvFileId: { type: string, description: "Present when a CV was uploaded" }
+ *                     cvName: { type: string }
+ *       400: { description: "Invalid input or an invalid file" }
+ *       409: { description: "An account with this email already exists" }
+ *       500: { description: "Server error" }
  */
-router.post('/register', async (req, res, next) => {
+router.post('/register', acceptUploads, async (req, res, next) => {
     try {
         const body = req.body || {};
         const { role, password } = body;
@@ -88,25 +106,63 @@ router.post('/register', async (req, res, next) => {
             if (description.length < 20 || description.length > 2000) {
                 return fail('Describe your organization in 20 to 2000 characters.');
             }
+        const photo = role === 'volunteer' ? req.files?.photo?.[0] : undefined;
+        const cv = role === 'volunteer' ? req.files?.cv?.[0] : undefined;
+        const fileError = checkUpload(photo, 'photo') || checkUpload(cv, 'cv');
+        if (fileError) return fail(fileError);
         }
         const existing = await db.collection('users').findOne({ email });
         if (existing) {
             return res.status(409).json({ message: 'An account with this email already exists.' });
         }
 
-               const passwordHash = await bcrypt.hash(password, 12);
+        const passwordHash = await bcrypt.hash(password, 12);
+        const userId = new ObjectId();
+        const files = db.collection('files');
+        const savedFiles = [];
+
+        const saveFile = async (file, kind) => {
+            const { insertedId } = await files.insertOne({
+                ownerId: userId,
+                kind,
+                filename: safeFilename(file.originalname),
+                contentType: detectType(file.buffer),
+                size: file.size,
+                data: new Binary(file.buffer),
+                createdAt: new Date(),
+            });
+            savedFiles.push(insertedId);
+            return insertedId;
+        };
+
+        const photoFileId = photo ? await saveFile(photo, 'photo') : undefined;
+        const cvFileId = cv ? await saveFile(cv, 'cv') : undefined;
+
         const user = {
+            _id: userId,
             name, email, passwordHash, role,
             location, phone, website,
             ...(role === 'organizations' && { contactName, description }),
+            ...(photoFileId && { photoFileId }),
+            ...(cvFileId && { cvFileId, cvName: safeFilename(cv.originalname) }),
             createdAt: new Date(),
         };
-        const result = await db.collection('users').insertOne(user);
-        const id = result.insertedId.toString();
+        try {
+            await db.collection('users').insertOne(user);
+        } catch (insertError) {
+            // do not leave orphaned files behind if the user could not be created
+            if (savedFiles.length) await files.deleteMany({ _id: { $in: savedFiles } });
+            throw insertError;
+        }
+        const id = userId.toString();
 
         res.status(201).json({
             token: generateToken(id, role),
-            user: { id, name, email, role },
+            user: {
+                id, name, email, role,
+                ...(photoFileId && { photoFileId: String(photoFileId) }),
+                ...(cvFileId && { cvFileId: String(cvFileId), cvName: user.cvName }),
+            },
         });
     }     catch (error) {
         if (error.code === 11000) {
