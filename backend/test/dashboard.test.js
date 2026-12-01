@@ -3,6 +3,7 @@ import { test, describe, before, after } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import express from 'express';
 import jwt from 'jsonwebtoken';
+import { authMiddleware } from '../middleware/authMiddleware.js';
 import { MongoClient, ObjectId } from 'mongodb';
 import { createAuthRouter } from '../routes/auth.js';
 import { createContactRouter } from '../routes/contact.js';
@@ -13,6 +14,20 @@ import { assertOpen, assertCapacity, objectId, createDashboardRouter } from '../
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=', 'base64');
 const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF');
 const failure = (fn, status) => assert.throws(fn, error => error.status === status);
+test('expired JWTs are rejected before a protected action runs', () => {
+  const previousSecret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = 'expired-token-test-secret';
+  try {
+    const token = jwt.sign({ id: String(new ObjectId()), role: 'volunteer' }, process.env.JWT_SECRET, { expiresIn: -1 });
+    let status;
+    const response = { status(value) { status = value; return this; }, json(body) { assert.match(body.message, /expired/); } };
+    authMiddleware({ headers: { authorization: 'Bearer ' + token } }, response, () => assert.fail('Expired token reached a protected action'));
+    assert.equal(status, 401);
+  } finally {
+    if (previousSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = previousSecret;
+  }
+});
 test('listing IDs reject objects, malformed strings and missing values', () => {
   for (const value of [undefined, {}, { $ne: null }, '', 'demo-listing']) failure(() => objectId(value), 400);
   assert.ok(objectId('1234567890abcdef12345678') instanceof ObjectId);

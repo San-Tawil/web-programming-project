@@ -1,6 +1,6 @@
 # Full-stack integration
 
-Branch: `features/fullstack-integration`. Includes Adam's catalog branch merged with the homepage/dashboard foundation already on main. No deployment is performed by this change.
+Branch: `features/phase2-final-integration`. Includes Adam's catalog branch merged with the homepage/dashboard foundation already on main. No deployment is performed by this change.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ Branch: `features/fullstack-integration`. Includes Adam's catalog branch merged 
 4. Run `npm start` in `backend`, then `npm run dev` in the root. Open Vite's printed URL (5174 if 5173 is occupied).
 5. Swagger is at `http://localhost:5000/api-docs`. Public reads require no token; protected operations use the JWT returned by login/registration.
 
-New registrations persist in `users` and can log back in. Passwords require 8–72 UTF-8 bytes with a letter, number and special character, and are bcrypt-hashed. Email is normalized and protected by a unique index. Organization registration also requires a contact person and description. An existing database must have unique, populated email values before that index can be created.
+New registrations persist in `users` and can log back in. Passwords require 8–72 UTF-8 bytes with a capital letter, number and special character, and are bcrypt-hashed. Email is normalized and protected by a unique index. Organization registration also requires a contact person and description. An existing database must have unique, populated email values before that index can be created.
 
 ## New endpoints
 
@@ -71,3 +71,13 @@ The final branch retains the newer About, Contact, public catalog, organization 
 File storage is unified on `files`, `photoFileId`, `cvFileId` and `cvName`. `GET /api/files/:id` uses the current database account and restricts downloads to the owner or an organization reviewing that volunteer. Profile uploads use `PUT /api/users/me/files/:kind`, replace the previous file transactionally and return download metadata. The earlier owner/kind download URL remains as an adapter to the same storage. Applicant responses include the three canonical file fields. Account deletion removes owned `files` documents. `/api/auth/me` explicitly allows profile and file fields without exposing password hashes or internal counters.
 
 The duplicate listing router is consolidated into the transaction-backed listing-write API. Both the final context and the team's `/listings/:id/close` path use that API. The older browser-only registration and account-data fallback remain removed.
+
+## Local DNS troubleshooting
+
+If Atlas reports `querySrv ECONNREFUSED`, verify the connection string and network access first. On the affected local machine, the configured DNS resolver refused SRV lookups. This process-only workaround starts the backend with a public resolver; it does not change Windows settings:
+
+```powershell
+node --input-type=module -e "import dns from 'node:dns'; dns.setServers(['1.1.1.1']); await import('./server.js');"
+```
+
+Run from `backend`. This is only for local DNS failures, not invalid credentials or an Atlas IP-access rejection.

@@ -18,6 +18,8 @@ function shiftHours({ startTime, endTime }) {
 
 export default function VolunteerProfile({ shifts, entries, plannedIds, dispatch }) {
   const [notice, setNotice] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [planNotice, setPlanNotice] = useState('');
   const plannedShifts = shifts.filter(shift => plannedIds.includes(shift.id));
   const logged = entries.reduce((total, shift) => total + shift.hours, 0);
   const planned = plannedShifts.reduce((total, shift) => total + shiftHours(shift), 0);
@@ -34,9 +36,14 @@ export default function VolunteerProfile({ shifts, entries, plannedIds, dispatch
       setNotice('Enter an activity, a completed date, and up to 24 hours.');
       return;
     }
-    if (!await dispatch({ type: 'logHours', entry: { id: crypto.randomUUID(), title, date, hours } })) { setNotice('Time could not be saved. Please retry.'); return; }
-    form.reset();
-    setNotice('Time logged.');
+    if (saving) return;
+    setSaving(true);
+    setNotice('Saving time…');
+    try {
+      if (!await dispatch({ type: 'logHours', entry: { title, date, hours } })) { setNotice('Time could not be saved. Please retry.'); return; }
+      form.reset();
+      setNotice('Time saved.');
+    } finally { setSaving(false); }
   }
 
   return (
@@ -65,7 +72,7 @@ export default function VolunteerProfile({ shifts, entries, plannedIds, dispatch
               <label>Hours<input name="hours" type="number" className={field} placeholder="e.g. 1.5" min="0.01" max="24" step="any" required /></label>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" className="min-h-11 cursor-pointer rounded-lg border-0 bg-(--primary) px-4 font-semibold text-(--bg)">Log time</button>
+              <button type="submit" className="min-h-11 cursor-pointer rounded-lg border-0 bg-(--primary) px-4 font-semibold text-(--bg)" disabled={saving}>{saving ? 'Saving…' : 'Log time'}</button>
               <span role="status" className="text-sm text-(--muted)">{notice}</span>
             </div>
           </form>
@@ -88,7 +95,15 @@ export default function VolunteerProfile({ shifts, entries, plannedIds, dispatch
               <li key={shift.id}>
                 <label className={row + ' cursor-pointer text-sm'}>
                   <span className="flex min-w-0 flex-1 items-start gap-2">
-                    <input type="checkbox" checked={plannedIds.includes(shift.id)} onChange={() => dispatch({ type: 'togglePlan', opportunityId: shift.id })} className="mt-1 size-4 shrink-0 accent-(--primary)" />
+                    <input type="checkbox" checked={plannedIds.includes(shift.id)} disabled={saving} onChange={async () => {
+                      if (saving) return;
+                      setSaving(true);
+                      setPlanNotice('Saving plan…');
+                      try {
+                        const saved = await dispatch({ type: 'togglePlan', opportunityId: shift.id });
+                        setPlanNotice(saved ? 'Plan saved.' : 'Plan could not be saved. Please retry.');
+                      } finally { setSaving(false); }
+                    }} className="mt-1 size-4 shrink-0 accent-(--primary)" />
                     <span className="break-words">{shift.title}</span>
                   </span>
                   <span className="text-(--muted)">{hoursLabel.format(shiftHours(shift))} h</span>
@@ -96,6 +111,7 @@ export default function VolunteerProfile({ shifts, entries, plannedIds, dispatch
               </li>
             ))}
           </ul>
+          <p role="status" className="mt-2 text-sm text-(--muted)">{planNotice}</p>
           {!shifts.length && <p className="m-0 text-sm text-(--muted)">No upcoming shifts to plan yet.</p>}
         </div>
       </div>

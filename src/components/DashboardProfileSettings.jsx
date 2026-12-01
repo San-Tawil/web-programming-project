@@ -103,7 +103,7 @@ export default function DashboardProfileSettings({ profile, role }) {
         <DashboardAvatar profile={profile} className="size-14 text-lg" />
         <div>
           <h1 id="profile-settings-title" className="mb-1 font-display text-2xl font-bold">Profile settings</h1>
-          <p className="m-0 text-sm text-(--muted)">Update your contact details and volunteer profile.</p>
+          <p className="m-0 text-sm text-(--muted)">{role === 'organization' ? 'Update your organization’s contact details.' : 'Update your contact details and volunteer profile.'}</p>
         </div>
       </header>
       {location.state?.uploadError && <p role="alert" className="px-5 pt-4 text-sm">{location.state.uploadError}</p>}
