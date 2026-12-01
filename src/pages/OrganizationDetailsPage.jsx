@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useDashboard } from '../context/DashboardContext.jsx';
 import {
   ArrowLeft,
   ArrowRight,
@@ -221,6 +222,10 @@ function PublishedListings({ id, resource, title }) {
 
 export default function OrganizationDetailsPage() {
   const { id }=useParams();
+  const [searchParams]=useSearchParams();
+  const { accountRole }=useDashboard();
+  const fromDashboard=searchParams.get('from') === 'dashboard' && Boolean(accountRole);
+  const backPath=fromDashboard ? `/${accountRole}/dashboard` : '/opportunities';
   const pathId=encodeURIComponent(id);
 
   const { body, error, status, retry }=useCatalogRead(
@@ -235,9 +240,9 @@ export default function OrganizationDetailsPage() {
   return (
     <Container className="py-6 md:py-8">
 
-      <Link to="/opportunities" className={actionClass}>
+      <Link to={backPath} className={actionClass}>
         <ArrowLeft size={18} />
-        Back to opportunities
+        {fromDashboard ? 'Back to dashboard' : 'Back to opportunities'}
       </Link>
 
       {error && (
