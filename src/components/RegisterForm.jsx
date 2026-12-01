@@ -8,7 +8,7 @@ import {
   isValidPhone,
   isValidWebsite,
   isValidPassword,
-} from "../data/mockAccounts.js";
+} from "../util/validation.js";
 
 const emptyForm = {
   firstName: "",
