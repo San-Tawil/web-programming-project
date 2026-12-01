@@ -1,76 +1,100 @@
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import OpportunityGrid from '../components/OpportunityGrid.jsx';
+import Container from '../components/Container.jsx';
+import CauseBadge, { causeBorder } from '../components/CauseBadge.jsx';
+import { useCatalogRead } from '../hooks/useCatalogRead.js';
 import { useDashboardDemo } from '../context/DashboardDemoContext.jsx';
-import { listingRegion } from '../data/catalogFilters.js';
+
+const filters = [
+  ['q', 'Search title, description or location', 'search'], ['region', 'Region', 'text'],
+  ['cause', 'Cause', 'text'], ['from', 'From date', 'date'], ['to', 'Through date', 'date']
+];
+const inputClass = 'min-h-11 w-full rounded-md border border-(--line) bg-(--panel) px-3';
+const buttonClass = 'min-h-11 rounded-md border border-(--line) px-4 font-semibold';
+
+function CatalogResults({ params, setParams, body, error, retry }) {
+  function changePage(page) {
+    const next = new URLSearchParams(params);
+    next.set('page', String(page));
+    setParams(next);
+  }
+  if (error) return <div role="alert"><p>{error}</p><button className={buttonClass} onClick={retry}>Retry</button></div>;
+  if (!body) return <p role="status">Loading listings…</p>;
+  const { data, pagination: { total, page, totalPages } } = body;
+  return <>
+    <p role="status">{total} {total === 1 ? 'listing' : 'listings'}{totalPages > 0 && ' · Page ' + page + ' of ' + totalPages}</p>
+    {data.length === 0 && <p>No listings on this page. Adjust or clear the filters.</p>}
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {data.map(item => <article key={item.id} className={'min-w-0 rounded-xl border border-(--line) border-t-4 bg-(--panel) p-5 ' + causeBorder(item.cause)}>
+        <CauseBadge cause={item.cause} />
+        <h2 className="mt-3 break-words"><Link className="underline" to={'/' + (item.kind === 'shift' ? 'shifts' : 'opportunities') + '/' + item.id}>{item.title}</Link></h2>
+        <p>{item.description}</p><p>{item.location} · {item.region}</p>
+        <p>{item.kind === 'shift' ? 'Shift' : 'Opportunity'} · {item.date?.slice(0, 10) || 'Flexible dates'}</p>
+        <Link className="underline" to={'/organizations/' + item.organizationId}>{item.organizer || 'View organization'}</Link>
+      </article>)}
+    </div>
+    {(page > 1 || page < totalPages) && <nav className="mt-5 flex gap-3" aria-label="Catalog pages">
+      <button className={buttonClass} disabled={page <= 1} onClick={() => changePage(page - 1)}>Previous</button>
+      <button className={buttonClass} disabled={page >= totalPages} onClick={() => changePage(page + 1)}>Next</button>
+    </nav>}
+  </>;
+}
 
 export default function OpportunitiesPage() {
   const [params, setParams] = useSearchParams();
-  const search = params.get('search') || '';
-  const region = params.get('region') || '';
-  const date = params.get('date') || '';
-  const { accountRole, opportunities, organization } = useDashboardDemo();
-  const organizationView = accountRole === 'organizations';
-  const cause = params.get('cause');
-  const shiftId = params.get('shift');
-  const available = organizationView ? opportunities.filter(item => item.organizationId === organization.id) : opportunities;
-  const regions = [...new Set(available.map(listingRegion).filter(Boolean))].sort();
-  const causes = [...new Set(available.map(item => item.cause).filter(Boolean))].sort();
-  const controlClass = 'min-h-11 min-w-0 rounded-lg border border-(--line) bg-(--panel) px-3 text-(--text)';
-  function updateFilter(name, value) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(name, value);
-    else next.delete(name);
-    setParams(next, { replace: true });
+  const { accountRole } = useDashboardDemo();
+  const resource = params.get('type') === 'shifts' ? 'shifts' : 'opportunities';
+  const query = new URLSearchParams();
+  for (const key of ['q', 'region', 'cause', 'from', 'to', 'page', 'limit']) {
+    if (params.has(key)) query.set(key, params.get(key));
   }
-  return (
-    <div className="font-body [&_:is(h1,h2,h3)]:font-display [&_:is(h1,h2,h3)]:tracking-[-0.02em]">
-      <section aria-labelledby="opportunities-title" className="mx-auto w-[calc(100%-2rem)] max-w-[1120px] pt-6 pb-12 sm:w-[calc(100%-3rem)] md:py-12">
-        <h1 id="opportunities-title" className="mb-2 text-[clamp(2rem,5vw,4.2rem)] font-bold">{shiftId ? 'Shift details' : cause || (organizationView ? 'My organization’s opportunities' : 'All opportunities')}</h1>
-        <p className="m-0 text-sm text-(--muted)">{organizationView ? 'Listings posted by your organization' : 'Sample listings for the course demo'}</p>
-        <div className="mt-3 mb-2 flex flex-wrap items-center gap-3">
-          {accountRole ? (
-            <Link to={`/${accountRole}/dashboard`} className="font-semibold underline">
-              {accountRole === 'volunteer' ? 'My volunteer dashboard' : 'My organization dashboard'}
-            </Link>
-          ) : (
-            <>
-              <Link to="/login" className="inline-flex min-h-11 items-center rounded-md bg-aid-primary px-3 font-semibold text-white">Log in</Link>
-              <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-(--line) px-3 font-semibold">Sign up</Link>
-            </>
-          )}
-        </div>
-        {(cause || shiftId) && <Link to="/opportunities" className="underline">{organizationView ? 'See my organization’s opportunities' : 'See all opportunities'}</Link>}
-        {!shiftId && (
-          <fieldset className="mt-6 rounded-xl border border-(--line) p-4">
-            <legend className="px-2 font-semibold">Find an opportunity</legend>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="grid gap-1 text-sm font-semibold">Search
-                <input type="search" value={search} onChange={event => updateFilter('search', event.target.value)} className={controlClass} placeholder="Title, cause, or location" />
-              </label>
-              <label className="grid gap-1 text-sm font-semibold">Region
-                <select value={region} onChange={event => updateFilter('region', event.target.value)} className={controlClass}>
-                  <option value="">All regions</option>
-                  {region && !regions.includes(region) && <option value={region}>{region}</option>}
-                  {regions.map(value => <option key={value} value={value}>{value}</option>)}
-                </select>
-              </label>
-              <label className="grid gap-1 text-sm font-semibold">Date
-                <input type="date" value={date} onChange={event => updateFilter('date', event.target.value)} className={controlClass} />
-              </label>
-              <label className="grid gap-1 text-sm font-semibold">Cause
-                <select value={cause || ''} onChange={event => updateFilter('cause', event.target.value)} className={controlClass}>
-                  <option value="">All causes</option>
-                  {cause && !causes.includes(cause) && <option value={cause}>{cause}</option>}
-                  {causes.map(value => <option key={value} value={value}>{value}</option>)}
-                </select>
-              </label>
-            </div>
-            <button type="button" onClick={() => setParams({})} disabled={!search && !region && !date && !cause} className="mt-3 inline-flex min-h-11 cursor-pointer items-center font-semibold underline disabled:cursor-default disabled:opacity-50">Clear filters</button>
-          </fieldset>
-        )}
-        <OpportunityGrid cause={cause} shiftId={shiftId} search={search} region={region} date={date} />
-      </section>
+  // Translate bookmarked links from main to the public catalog's API parameters.
+  if (!query.has('q') && params.get('search')) query.set('q', params.get('search'));
+  if (params.get('date')) {
+    for (const bound of ['from', 'to']) if (!query.has(bound)) query.set(bound, params.get('date'));
+  }
+  const result = useCatalogRead(resource + '?' + query);
+  function search(event) {
+    event.preventDefault();
+    const next = new URLSearchParams();
+    for (const [key, value] of new FormData(event.currentTarget)) if (value.trim()) next.set(key, value.trim());
+    if (resource === 'shifts') next.set('type', 'shifts');
+    setParams(next);
+  }
+  function switchType(nextType) {
+    const next = new URLSearchParams(query);
+    next.delete('page');
+    next.set('type', nextType);
+    setParams(next);
+  }
+  const shift = params.get('shift');
+  return <Container className="py-8">
+    <h1>Volunteer opportunities and shifts</h1>
+    <div className="flex gap-4">
+      {accountRole ? <Link className="underline" to={'/' + accountRole + '/dashboard'}>My dashboard</Link> :
+        <><Link className="underline" to="/login">Log in</Link><Link className="underline" to="/register">Sign up</Link></>}
     </div>
-  );
+    {shift && <p><Link className="underline" to={'/opportunities/' + encodeURIComponent(shift)}>Open selected listing</Link></p>}
+    <nav aria-label="Listing type" className="mt-5 flex gap-4">
+      {['opportunities', 'shifts'].map(type => <button key={type} type="button" aria-pressed={type === resource}
+        className={buttonClass + ' aria-pressed:font-bold aria-pressed:underline'} onClick={() => switchType(type)}>
+        {type === 'shifts' ? 'Shifts' : 'Opportunities'}
+      </button>)}
+    </nav>
+    <form key={params.toString()} onSubmit={search} aria-label="Catalog filters" className="my-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {filters.map(([key, label, type]) => <div key={key} className="grid gap-1 font-semibold">
+        <label htmlFor={'catalog-' + key}>{label}</label>
+        {key === 'region' || key === 'cause' ?
+          <select id={'catalog-' + key} className={inputClass} name={key} defaultValue={query.get(key) || ''}>
+            <option value="">All {key === 'region' ? 'regions' : 'causes'}</option>
+            {[...new Set([query.get(key), ...(result.body?.filters?.[key] || [])])].filter(Boolean).sort().map(value =>
+              <option key={value} value={value}>{value}</option>)}
+          </select> :
+          <input id={'catalog-' + key} className={inputClass} name={key} type={type} defaultValue={query.get(key) || ''} maxLength={200} />}
+      </div>)}
+      <div className="flex flex-wrap items-end gap-2"><button className={buttonClass}>Apply filters</button>
+        <button className={buttonClass} type="reset" onClick={() => setParams(resource === 'shifts' ? { type: resource } : {})}>Clear filters</button></div>
+    </form>
+    <CatalogResults params={params} setParams={setParams} {...result} />
+  </Container>;
 }

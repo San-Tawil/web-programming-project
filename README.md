@@ -7,6 +7,35 @@ AidConnect is a CSC443 Phase 1 frontend for volunteer coordination in Lebanon. V
 - **Repository** [San-Tawil/web-programming-project](https://github.com/San-Tawil/web-programming-project)
 - **Live demo** [AidConnect](https://aid-connect-web.vercel.app/)
 
+## Phase 2 catalog and public reads — Adam M. Al Dayekh
+
+The catalog at `/opportunities` queries Express and MongoDB. It searches titles, descriptions and locations, combines region, cause and date filters, and preserves filters during pagination and refresh. Cards link to database-backed listing details and the organizer's public route. Empty results, loading and API failures have distinct states and failed requests can be retried.
+
+### Run the integrated app
+
+1. Install dependencies with `npm ci` in the repository root and again in `backend`. Use Node 22.16 or later in the Node 22 line.
+2. Copy `backend/.env.example` to `backend/.env` and set `MONGO_URI` to the approved database URI **including its database name**, plus the login team's `JWT_SECRET` and `PORT` (default 5000). Keep this file private. In a development database, use the [listing model](backend/models/Listing.js) to create published records referencing organization account IDs.
+3. Run `npm start` from `backend`. Set `VITE_API_URL=http://localhost:5000` in the root frontend environment, or use the deployed API origin. Restart Vite after changing the URL. Run `npm run dev` in the root.
+4. Open `/opportunities` on Vite's URL. Swagger UI on the backend at `/api-docs` includes query parameters, examples and errors. The original Phase 1 walkthrough below describes demo workflows.
+
+### Public GET endpoints
+
+| Resource | Behavior |
+| --- | --- |
+| `/api/opportunities`, `/api/shifts` | The catalog uses these two feeds. Choose Opportunities or Shifts to filter and paginate that listing type. |
+| `/api/opportunities/:id`, `/api/shifts/:id` | One published listing of the requested kind. |
+| `/api/organizations/:id` | Public organization profile and explicitly public contact fields. |
+| `/api/organizations/:id/opportunities`, `/api/organizations/:id/shifts` | Published listings belonging to this organization. |
+
+All reads are public. Collection queries accept `q`, `region`, `cause`, `from`, `to`, `page` and `limit`. Region and cause use exact matches. Date bounds include the entire UTC day. Undated opportunities appear when no date bound is supplied. Page numbering starts at 1, with 12 results per page by default and a maximum of 100. Responses use `data` and collection responses include `pagination`. Invalid query values or malformed IDs return 400, unavailable resources return 404 and unexpected errors return a generic 500.
+
+### Verification and handoff
+
+All 23 Node tests passed with a local MongoDB replica set, including five endpoint tests. To reproduce, set `CATALOG_TEST_MONGO_URI=mongodb://127.0.0.1:27017` for a running local test server and run `npm test` in the root. The endpoint suite creates and removes its own uniquely named database and skips when the variable is absent. Coverage includes a newly published listing, literal search, combined filters, inclusive end dates, pagination, missing records and private fields. Lint and the frontend build passed. Chromium checks exercised mobile layout, keyboard navigation, refresh, empty results, details and retry.
+
+![Catalog showing three published local MongoDB listings](docs/screenshots/phase2-catalog.png)
+
+The [model and API handoff](docs/catalog-contract.md) records the proposed contract. The organization page at `/organizations/:id` reads its profile and both paginated listing feeds from the public API. Browser checks covered catalog-to-organizer navigation, refresh, empty feeds, missing profiles, retry and pagination. [Organization page screenshot](docs/screenshots/phase2-organization.png). Team schema confirmation, integration with the protected create/edit and signup actions, and verification against the shared hosted database remain pending. The screenshot shows an isolated local MongoDB database. Phase 1 contribution evidence is recorded separately in [PR #6](https://github.com/San-Tawil/web-programming-project/pull/6).
 ## Phase 2 dashboard API
 
 See [dashboard setup, API contracts, demo data and verification](docs/dashboard-api.md). The `features/dashboard-api` branch merges the latest MongoDB login foundation and connects homepage reads, dashboard applications/reservations/reviews, summaries, and profile text updates to Express. Teammate-owned catalog, registration and listing-edit integrations remain separate.
@@ -31,7 +60,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. No backend, API keys, or environment variables are required.
+Open the URL printed by Vite. For the Phase 2 catalog and login, also run the backend described above.
 
 ```bash
 npm run lint

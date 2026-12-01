@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-11-30 - Public organization page integration
+
+**Author:** Adam M. Al Dayekh
+
+- Connected organizer links to MongoDB-backed profiles, public contacts, and separately paginated published opportunities and shifts. Added missing, loading, empty and retry views. Verified the transition from legacy filtered catalog links and refresh against local MongoDB.
+
+## 2026-11-30 - Phase 2 catalog and organization read APIs
+
+**Author:** Adam M. Al Dayekh
+
+- Connected the catalog to MongoDB with server-side search, filters, pagination and public listing details.
+- Added organization profile and scoped listing reads for the partner-owned page. Documented the proposed shared model and APIs in Swagger.
+- Verified the HTTP routes with a local MongoDB database and captured the catalog after browser checks. Hosted database verification remains pending.
+
 ## 2026-11-30 — Database integration and authentication
 
 **Author:** Melissa Mourad
