@@ -54,6 +54,8 @@ React, React Router, Tailwind CSS and Vite power the frontend; Express, MongoDB/
 
 See the [API reference](docs/api.md) for every method, payload, response and authorization rule. Swagger supports interactive endpoint testing. Protected writes require a JWT and server-side role/ownership checks. New passwords need 8–72 UTF-8 bytes, a capital letter, a number and a special character.
 
+See the [Phase 2 requirements check and deployment steps](docs/phase2-requirements.md).
+
 ## Test and verify
 
 ```powershell
