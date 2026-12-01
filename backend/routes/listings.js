@@ -57,6 +57,130 @@ async function getOwnedListing(id, actor) {
     return listing;
 }
 
+/**
+ * @swagger
+ * /api/listings:
+ *   post:
+ *     summary: Create an opportunity or shift (organizations only)
+ *     tags: [Listings]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [kind, title, capacity, signup, date, startTime, endTime]
+ *             properties:
+ *               kind: { type: string, enum: [opportunity, shift] }
+ *               title: { type: string, maxLength: 80 }
+ *               description: { type: string, maxLength: 300 }
+ *               cause: { type: string }
+ *               location: { type: string, maxLength: 100 }
+ *               capacity: { type: integer, minimum: 1, maximum: 100 }
+ *               signup: { type: string, enum: [open, approval] }
+ *               date: { type: string, example: "2027-01-15" }
+ *               startTime: { type: string, example: "09:00" }
+ *               endTime: { type: string, example: "11:00" }
+ *               parentId: { type: string, description: "Shifts only; an opportunity you own" }
+ *     responses:
+ *       201: { description: Listing created; response is wrapped in data }
+ *       400: { description: Invalid input }
+ *       401: { description: Missing or expired token }
+ *       403: { description: Not an organization, or parent not yours }
+ *       409: { description: Parent opportunity is closed }
+ * /api/listings/{id}:
+ *   patch:
+ *     summary: Edit a listing you own (not closed or started)
+ *     tags: [Listings]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - { name: id, in: path, required: true, schema: { type: string } }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title: { type: string }
+ *               description: { type: string }
+ *               cause: { type: string }
+ *               location: { type: string }
+ *               capacity: { type: integer }
+ *               signup: { type: string, enum: [open, approval] }
+ *               date: { type: string }
+ *               startTime: { type: string }
+ *               endTime: { type: string }
+ *     responses:
+ *       200: { description: Listing updated }
+ *       400: { description: Invalid input }
+ *       403: { description: You do not own this listing }
+ *       404: { description: Listing not found }
+ *       409: { description: Closed, started, or capacity/schedule conflict }
+ *   delete:
+ *     summary: Delete a listing you own, with its applications
+ *     tags: [Listings]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - { name: id, in: path, required: true, schema: { type: string } }
+ *     responses:
+ *       204: { description: Deleted; linked shifts become standalone }
+ *       403: { description: You do not own this listing }
+ *       404: { description: Listing not found }
+ * /api/listings/{id}/close:
+ *   patch:
+ *     summary: Close an opportunity's signup, or cancel a shift
+ *     tags: [Listings]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - { name: id, in: path, required: true, schema: { type: string } }
+ *     responses:
+ *       200: { description: Listing closed; repeating the call succeeds }
+ *       403: { description: You do not own this listing }
+ *       404: { description: Listing not found }
+ */
+router.post('/', guard, async (req, res) => {
+    const body = req.body || {};
+
+    let parent = null;
+    if (body.kind === 'shift' && body.parentId) {
+        parent = await getOwnedListing(body.parentId, req.actor);
+        if (parent.kind !== 'opportunity') throw new ApiError(400, 'A shift can only belong to an opportunity.');
+        if (parent.status !== 'Published') throw new ApiError(409, 'That opportunity is closed.');
+    }
+
+    const { error, value } = validateListing(body, { inherited: Boolean(parent) });
+    if (error) throw new ApiError(400, error);
+
+    if (parent?.date && `${dayOf(value.date)}T${value.startTime}` < startOf(parent)) {
+        throw new ApiError(400, 'A shift cannot start before its program.');
+    }
+
+    const now = new Date();
+    const listing = {
+        ...value,
+        ...(parent && {
+            parentId: parent._id,
+            cause: parent.cause,
+            location: parent.location,
+            region: parent.region || parent.location,
+            description: parent.description,
+        }),
+        organizationId: req.actor._id,
+        organizer: req.actor.name,
+        status: 'Published',
+        createdAt: now,
+        updatedAt: now,
+    };
+    const result = await db.collection('listings').insertOne(listing);
+    res.status(201).json({ data: present({ ...listing, _id: result.insertedId }) });
+});
+
 const editableFields = ['title', 'description', 'cause', 'location', 'capacity', 'signup', 'date', 'startTime', 'endTime'];
 
 router.patch('/:id', guard, async (req, res) => {
