@@ -105,7 +105,7 @@ router.post('/register', async (req, res, next) => {
             token: generateToken(id, role),
             user: { id, name, email, role },
         });
-    }    } catch (error) {
+    }     catch (error) {
         if (error.code === 11000) {
             return res.status(409).json({ message: 'An account with this email already exists.' });
         }
