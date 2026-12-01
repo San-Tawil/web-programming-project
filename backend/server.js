@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.js';
 import { catalog } from './routes/catalog.js';
 import { dashboard } from './routes/dashboard.js';
 import { home } from './routes/home.js';
+import registerRoutes from './routes/register.js';
 import swaggerUi from 'swagger-ui-express';
 import {swaggerSpec} from './swagger.js';
 
@@ -26,6 +27,7 @@ app.get('/',(req,res) => {
 });
 
 app.use('/api/auth',authRoutes);
+app.use('/api/auth',registerRoutes);
 app.use('/api',catalog);
 app.use('/api', home);
 app.use('/api', dashboard);
