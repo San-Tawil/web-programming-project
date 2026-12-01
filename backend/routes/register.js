@@ -40,6 +40,10 @@ router.post('/register', async (req, res, next) => {
                 return fail('Describe your organization in 20 to 2000 characters.');
             }
         }
+        const existing = await db.collection('users').findOne({ email });
+        if (existing) {
+            return res.status(409).json({ message: 'An account with this email already exists.' });
+        }
 
                const passwordHash = await bcrypt.hash(password, 12);
         const user = {
@@ -55,7 +59,10 @@ router.post('/register', async (req, res, next) => {
             token: generateToken(id, role),
             user: { id, name, email, role },
         });
-    } catch (error) {
+    }    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ message: 'An account with this email already exists.' });
+        }
         next(error);
     }
 });
