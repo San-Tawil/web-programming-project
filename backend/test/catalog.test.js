@@ -94,4 +94,18 @@ describe('public catalog HTTP reads', { skip: !uri && 'Set CATALOG_TEST_MONGO_UR
     assert.equal((await read('/opportunities/' + draft.id)).data.id, draft.id);
     assert.equal((await read('/opportunities')).pagination.total, 2);
   });
+  it('counts only confirmed applications', async () => {
+  await mongoose.connection.collection('applications').insertMany([
+    { listingId: scheduled._id, status: 'Reserved' },
+    { listingId: scheduled._id, status: 'Accepted' },
+    { listingId: scheduled._id, status: 'Pending' },
+    { listingId: scheduled._id, status: 'Withdrawn' }
+  ]);
+
+  const response = await read('/shifts/' + scheduled.id);
+  assert.equal(response.data.confirmedCount, 2);
+
+  const empty = await read('/opportunities/' + flexible.id);
+  assert.equal(empty.data.confirmedCount, 0);
+});
 });

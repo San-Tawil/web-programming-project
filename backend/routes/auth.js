@@ -108,7 +108,7 @@ router.get('/me', authMiddleware, async (req, res, next) => {
         //find the currently logged-in user
         const user = await db.collection('users').findOne(
             { _id: new ObjectId(req.user.id) },
-            { projection: { passwordHash: 0 } }
+            { projection: { name: 1, email: 1, role: 1 } }
         );
 
         if (!user) {

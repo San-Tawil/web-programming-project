@@ -6,8 +6,6 @@ import { causeColors } from "../components/OpportunityGrid.jsx";
 import { useDashboardDemo } from "../context/DashboardDemoContext.jsx";
 import DashboardNav from "../components/DashboardNav.jsx";
 import {
-  completedShifts,
-  initialDemo,
   shiftDate,
   shiftTime,
   spotsFilled,
@@ -23,22 +21,30 @@ import {
   MapPin,
   Users,
 } from "lucide-react";
+import { useCatalogRead } from "../hooks/useCatalogRead.js";
 
-export default function OpportunityDetailsPage() {
+export default function OpportunityDetailsPage({ resource = "opportunities" }) {
   const { id } = useParams();
   const {
     opportunities,
-    signups,
+    signups: dashboardSignups,
     volunteer,
     organization,
     dispatch,
     accountRole, apiBusy, apiError,
+    apiMode, apiReady, apiLoading, retryDashboard,
   } = useDashboardDemo();
+  const signups=apiMode ? dashboardSignups : [];
   const [searchParams] = useSearchParams();
   const [showConfirmation, setShowConfirmation] = useState(false);
-  
-// Check where the user came from to show the correct navigation
+
+  // Check where the user came from to show the correct navigation
   const fromDashboard = searchParams.get("from") === "dashboard";
+  const usePublicApi = !fromDashboard;
+  const { body, error, retry } = useCatalogRead(
+    `${resource}/${encodeURIComponent(id)}`,
+    usePublicApi
+  );
   const fromOrganization =
     fromDashboard && accountRole === "organizations";
   const fromMyShifts =
@@ -46,16 +52,57 @@ export default function OpportunityDetailsPage() {
   const fromMyApplications =
     fromDashboard && searchParams.get("section") === "my-applications";
   const organizationView = accountRole === "organizations";
- 
-  //Check if shift is completed
-  const completedShift = (!organizationView || organization.id === initialDemo.organization.id) && completedShifts.find(
-  (shift) => shift.id === id
-);
 
-// Find the selected opportunity or completed shift
-  const opportunity =
-    opportunities.find(item => item.id === id && (!organizationView || item.organizationId === organization.id)) ?? completedShift;
+  const completedShift = null;
 
+  // Get the listing from the public API or dashboard context
+  const publicListing = body?.data;
+
+  const opportunity = usePublicApi
+    ? (publicListing ? {
+      ...publicListing,
+      date: publicListing.date?.slice(0, 10)
+    } : undefined)
+    : apiMode
+      ? opportunities.find(item => item.id === id && (!organizationView || item.organizationId === organization.id))
+      : undefined;
+
+  // Handle public API errors
+  if (usePublicApi && error) {
+    return (
+      <Container className="py-10">
+        <h1>Listing unavailable</h1>
+        <p role="alert">{error}</p>
+        <button onClick={retry}>Retry</button>
+      </Container>
+    );
+  }
+
+  // Wait for the listing to load
+  if (usePublicApi && !body) {
+    return (
+      <Container className="py-10">
+        <p role="status">Loading listing...</p>
+      </Container>
+    );
+  }
+  // Handle dashboard loading and errors
+  if (fromDashboard && apiMode && !apiReady) {
+    return (
+      <Container className="py-10">
+        {apiLoading ? (
+          <p role="status">Loading listing...</p>
+        ) : apiError ? (
+          <div role="alert">
+            <p>{apiError}</p>
+            <button onClick={retryDashboard}>Retry</button>
+          </div>
+        ) : (
+          <p role="status">Loading listing...</p>
+        )}
+      </Container>
+    );
+  }
   if (!opportunity) {
     return <Container className="py-10">
       <h1>Opportunity not found</h1>
@@ -258,15 +305,22 @@ export default function OpportunityDetailsPage() {
                 accountRole === "volunteer" ? (
                 <button
                   type="button"
-                  disabled={action.disabled || apiBusy}
-                  onClick={() => {
+                  disabled={
+                    action.disabled ||
+                    apiBusy ||
+                    !apiMode ||
+                    !apiReady ||
+                    (action.type === "join" && !Number.isInteger(opportunity.capacity))
+                  }
+                  onClick={async () => {
                     if (action.type === "leave") {
                       setShowConfirmation(true);
                     } else {
-                      dispatch({
+                      const saved = await dispatch({
                         type: action.type,
                         opportunityId: opportunity.id,
                       });
+                      if (saved && usePublicApi) retry();
                     }
                   }}
                   className={`mt-8 w-full cursor-pointer rounded-xl border px-4 py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${action.type === "leave"
@@ -280,19 +334,19 @@ export default function OpportunityDetailsPage() {
                 </button>
               ) : accountRole === null && !fromOrganization && !completedShift ? (
                 <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  to="/login"
-                  state={{
-                    from: "/volunteer/dashboard?section=find-shifts",
-                  }}
-                  className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-3 font-semibold ${fromDashboard
-                    ? "bg-(--primary) text-(--bg)"
-                    : "bg-aid-primary text-white"
-                    }`}
-                >
-                  Log in to join
-                </Link>
-                <Link to="/register" className="inline-flex min-h-11 items-center rounded-xl border border-(--line) px-4 py-3 font-semibold">Sign up</Link>
+                  <Link
+                    to="/login"
+                    state={{
+                      from: "/volunteer/dashboard?section=find-shifts",
+                    }}
+                    className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-3 font-semibold ${fromDashboard
+                      ? "bg-(--primary) text-(--bg)"
+                      : "bg-aid-primary text-white"
+                      }`}
+                  >
+                    Log in to join
+                  </Link>
+                  <Link to="/register" className="inline-flex min-h-11 items-center rounded-xl border border-(--line) px-4 py-3 font-semibold">Sign up</Link>
                 </div>
               ) : null}
             </div>
@@ -331,13 +385,17 @@ export default function OpportunityDetailsPage() {
 
             <button
               type="button"
+              disabled={apiBusy || !apiMode || !apiReady}
               className="min-h-11 cursor-pointer rounded-md bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700"
               onClick={async () => {
                 const saved = await dispatch({
                   type: "leave",
                   opportunityId: opportunity.id,
                 });
-                if (saved) setShowConfirmation(false);
+                if (saved) {
+                  setShowConfirmation(false);
+                  if (usePublicApi) retry();
+                }
               }}
             >
               {signup?.status === "Pending"
