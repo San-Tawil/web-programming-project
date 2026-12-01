@@ -25,7 +25,7 @@ const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
 const OpportunityFormPage = lazy(() => import("./pages/OpportunityFormPage.jsx"));
 
 const OpportunityDetailsPage = lazy(() =>
-  import("./pages/CatalogListingDetails.jsx")
+  import("./pages/OpportunityDetailsPage.jsx")
 );
 
 const VolunteerDashboard = lazy(() =>
@@ -75,7 +75,8 @@ function App() {
   const { key, pathname, hash, search } = useLocation();
   const dashboard = /^\/(volunteer|organizations)\/dashboard(?:\/profile)?\/?$/.test(pathname);
   const fromDashboard =
-    pathname.startsWith("/opportunities/") &&
+    (pathname.startsWith("/opportunities/") ||
+      pathname.startsWith("/shifts/")) &&
     new URLSearchParams(search).get("from") === "dashboard";
   const dashboardProfile = dashboard && /\/profile\/?$/.test(pathname);
   const Content = dashboard ? 'div' : 'main';
@@ -90,9 +91,9 @@ function App() {
         window.scrollTo(0, 0);
       }
 
-    if (!dashboard && previousPath.current !== pathname) {
-      main.current?.focus({ preventScroll: dashboard });
-    }
+      if (!dashboard && previousPath.current !== pathname) {
+        main.current?.focus({ preventScroll: dashboard });
+      }
 
       previousKey.current = key;
       previousPath.current = pathname;

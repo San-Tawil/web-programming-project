@@ -9,7 +9,7 @@ for (const [name, initial, maximum] of [['page',1,1000000], ['limit',12,100]]) {
   filters.push({ name, in: 'query', schema: { type: 'integer', default: initial, minimum: 1, maximum } });
 }
 const org = { id: '000000000000000000000001', name: 'Coastal Volunteers', location: 'Beirut', publicEmail: 'hello@example.org' };
-const listing = { id: '000000000000000000000002', title: 'Coastal cleanup', description: 'Collect litter at the harbor.', kind: 'shift', organizationId: org.id, organizer: org.name, cause: 'Environment', region: 'Beirut', location: 'Harbor', status: 'Published', date: '2027-01-02T00:00:00.000Z' };
+const listing = { id: '000000000000000000000002', title: 'Coastal cleanup', description: 'Collect litter at the harbor.', kind: 'shift', organizationId: org.id, organizer: org.name, cause: 'Environment', region: 'Beirut', location: 'Harbor', status: 'Published', date: '2027-01-02T00:00:00.000Z',confirmedCount: 0 };
 function response(description, example) {
   return { description, content: { 'application/json': { example } } };
 }

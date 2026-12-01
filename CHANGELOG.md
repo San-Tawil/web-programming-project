@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-01 — Backend integration and UI improvements
+
+**Author:** Melissa Mourad
+
+- Connected opportunity and shift details to the backend.
+- Integrated applications, reservations, withdrawals and cancellations.
+- Updated available spot calculations using confirmed application counts.
+- Restored the original Opportunity Details page and removed the redundant page.
+- Added loading, error handling and retry functionality.
+- Removed mock signup data dependency.
+- Improved `/api/auth/me` response security.
+- Added profile photo and CV fields to login and `/api/auth/me` responses.
+- Updated Swagger documentation and added a catalog test.
+- Redesigned the Opportunities, Organization Details, About and Contact pages.
+- Improved listing cards, filters, responsive layouts and dark mode styling.
+- Removed redundant login and signup links.
+- Replaced placeholder content with AidConnect-specific information.
+- Improved contact form design and validation feedback.
+
 ## 2026-12-01 — Registration and listing management API
 
 **Author:** Tarek N. Kronfol
