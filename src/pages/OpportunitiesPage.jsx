@@ -43,6 +43,7 @@ function CatalogResults({ params, setParams, body, error, retry }) {
 export default function OpportunitiesPage() {
   const [params, setParams] = useSearchParams();
   const { accountRole } = useDashboardDemo();
+  const resource = params.get('type') === 'shifts' ? 'shifts' : 'opportunities';
   const query = new URLSearchParams();
   for (const key of ['q', 'region', 'cause', 'from', 'to', 'page', 'limit']) {
     if (params.has(key)) query.set(key, params.get(key));
@@ -52,11 +53,18 @@ export default function OpportunitiesPage() {
   if (params.get('date')) {
     for (const bound of ['from', 'to']) if (!query.has(bound)) query.set(bound, params.get('date'));
   }
-  const result = useCatalogRead('catalog?' + query);
+  const result = useCatalogRead(resource + '?' + query);
   function search(event) {
     event.preventDefault();
     const next = new URLSearchParams();
     for (const [key, value] of new FormData(event.currentTarget)) if (value.trim()) next.set(key, value.trim());
+    if (resource === 'shifts') next.set('type', 'shifts');
+    setParams(next);
+  }
+  function switchType(nextType) {
+    const next = new URLSearchParams(query);
+    next.delete('page');
+    next.set('type', nextType);
     setParams(next);
   }
   const shift = params.get('shift');
@@ -67,6 +75,12 @@ export default function OpportunitiesPage() {
         <><Link className="underline" to="/login">Log in</Link><Link className="underline" to="/register">Sign up</Link></>}
     </div>
     {shift && <p><Link className="underline" to={'/opportunities/' + encodeURIComponent(shift)}>Open selected listing</Link></p>}
+    <nav aria-label="Listing type" className="mt-5 flex gap-4">
+      {['opportunities', 'shifts'].map(type => <button key={type} type="button" aria-pressed={type === resource}
+        className={buttonClass + ' aria-pressed:font-bold aria-pressed:underline'} onClick={() => switchType(type)}>
+        {type === 'shifts' ? 'Shifts' : 'Opportunities'}
+      </button>)}
+    </nav>
     <form key={params.toString()} onSubmit={search} aria-label="Catalog filters" className="my-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {filters.map(([key, label, type]) => <div key={key} className="grid gap-1 font-semibold">
         <label htmlFor={'catalog-' + key}>{label}</label>
@@ -79,8 +93,8 @@ export default function OpportunitiesPage() {
           <input id={'catalog-' + key} className={inputClass} name={key} type={type} defaultValue={query.get(key) || ''} maxLength={200} />}
       </div>)}
       <div className="flex flex-wrap items-end gap-2"><button className={buttonClass}>Apply filters</button>
-        <button className={buttonClass} type="reset" onClick={() => setParams({})}>Clear filters</button></div>
+        <button className={buttonClass} type="reset" onClick={() => setParams(resource === 'shifts' ? { type: resource } : {})}>Clear filters</button></div>
     </form>
-    <CatalogResults params={query} setParams={setParams} {...result} />
+    <CatalogResults params={params} setParams={setParams} {...result} />
   </Container>;
 }

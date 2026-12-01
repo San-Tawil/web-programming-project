@@ -22,8 +22,7 @@ The catalog at `/opportunities` queries Express and MongoDB. It searches titles,
 
 | Resource | Behavior |
 | --- | --- |
-| `/api/catalog` | One ordered page of opportunities and shifts across organizations. |
-| `/api/opportunities`, `/api/shifts` | One ordered page of the selected listing kind. |
+| `/api/opportunities`, `/api/shifts` | The catalog uses these two feeds. Choose Opportunities or Shifts to filter and paginate that listing type. |
 | `/api/opportunities/:id`, `/api/shifts/:id` | One published listing of the requested kind. |
 | `/api/organizations/:id` | Public organization profile and explicitly public contact fields. |
 | `/api/organizations/:id/opportunities`, `/api/organizations/:id/shifts` | Published listings belonging to this organization. |
