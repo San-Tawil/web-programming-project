@@ -17,7 +17,7 @@ These links serve the deployed branch. Local final-branch changes appear online 
 | Member | Phase 1 | Phase 2 |
 | --- | --- | --- |
 | Hassan El Tawil | Homepage and both dashboards |Team leadership; shared backend and homepage/dashboard APIs; applications, reservations and reviews; profiles, uploads and account deletion; hours/planning and ratings; cross-team integration, testing, documentation and deployment.|
-| Melissa T. Mourad | Login and opportunity details | Bcrypt/JWT login, current-user endpoint, role middleware, details/signup integration and public-page refinements |
+| Melissa T. Mourad | Login and opportunity details | Bcrypt/JWT authentication, current-user endpoint and role middleware; login persistence and session expiration handling; opportunity/shift details and signup API integration, including available spot calculations; UI redesign of the Opportunities, Organization Details, About and Contact pages; homepage improvements; responsive and dark mode styling; Swagger documentation and integration testing. |
 | Adam M. Al Dayekh | Opportunity catalog and organization details | MongoDB catalog, filters/pagination, public organization endpoints and pages |
 | Tarek N. Kronfol | Registration and posting form | Registration validation, account/file creation and listing create/edit/delete integration |
 
