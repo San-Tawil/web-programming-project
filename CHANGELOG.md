@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-01 — Opportunity details backend integration
+
+**Author:** Melissa Mourad
+
+- Connected opportunity and shift details to the backend.
+- Integrated applications, reservations, withdrawals and cancellations.
+- Updated available spot calculations using confirmed application counts.
+- Restored the original Opportunity Details page and removed the redundant page.
+- Added loading, error handling and retry functionality.
+- Removed mock signup data dependency.
+- Improved `/api/auth/me` response security.
+- Updated Swagger documentation and added a catalog test.
+
 ## 2026-12-01 — Registration and listing management API
 
 **Author:** Tarek N. Kronfol
