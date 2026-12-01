@@ -1,24 +1,6 @@
 # Changelog
 
-## 2026-12-01 — About and Contact page improvements
-
-**Author:** Melissa Mourad
-
-- Redesigned the About and Contact pages.
-- Replaced placeholder content with AidConnect-specific information.
-- Improved responsive layouts and dark mode styling.
-- Updated contact form design and validation feedback.
-
-## 2026-12-01 — Public catalog UI improvements
-
-**Author:** Melissa Mourad
-
-- Redesigned the opportunities catalog and organization details pages.
-- Improved listing cards, filters, icons and responsive layouts.
-- Removed redundant login and signup links.
-- Preserved API integration and dark mode support.
-
-## 2026-12-01 — Opportunity details backend integration
+## 2026-12-01 — Backend integration and UI improvements
 
 **Author:** Melissa Mourad
 
@@ -29,7 +11,13 @@
 - Added loading, error handling and retry functionality.
 - Removed mock signup data dependency.
 - Improved `/api/auth/me` response security.
+- Added profile photo and CV fields to login and `/api/auth/me` responses.
 - Updated Swagger documentation and added a catalog test.
+- Redesigned the Opportunities, Organization Details, About and Contact pages.
+- Improved listing cards, filters, responsive layouts and dark mode styling.
+- Removed redundant login and signup links.
+- Replaced placeholder content with AidConnect-specific information.
+- Improved contact form design and validation feedback.
 
 ## 2026-12-01 — Registration and listing management API
 
