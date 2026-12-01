@@ -155,6 +155,10 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
     const listings = await database.collection('listings').find(organization
       ? { organizationId: req.actor._id }
       : { $or: [{ status: 'Published' }, { _id: { $in: applications.map(row => row.listingId) } }] }).toArray();
+    const organizers = await database.collection('users').find(
+      { _id: { $in: listings.map(listing => listing.organizationId) }, role: { $in: ['organizations', 'organization'] } },
+      { projection: { name: 1 } }).toArray();
+    const organizerNames = new Map(organizers.map(user => [String(user._id), user.name]));
     const users = organization ? await database.collection('users').find({ _id: { $in: applications.map(row => row.volunteerId) } },
       { projection: { name: 1, location: 1, bio: 1, tags: 1, phone: 1, website: 1, photoFileId: 1, cvFileId: 1, cvName: 1 } }).toArray() : [];
     const counts = await database.collection('applications').aggregate([
@@ -181,7 +185,7 @@ export function createDashboardRouter(getDb = () => db, getClient = () => client
       profile: present({ _id: req.actor._id, name: req.actor.name, role: req.actor.role,
         location: req.actor.location || '', phone: req.actor.phone || '', website: req.actor.website || '', bio: req.actor.bio || '', tags: req.actor.tags || [], description: req.actor.description || '', contactName: req.actor.contactName || '',
         photo: profile.photo, cv: profile.cv, photoFileId: req.actor.photoFileId || null, cvFileId: req.actor.cvFileId || null, cvName: req.actor.cvName || null }),
-      opportunities: listings.map(listing => ({ ...presentListing(listing), confirmedCount: filled.get(String(listing._id)) || 0 })),
+      opportunities: listings.map(listing => ({ ...presentListing(listing), organizer: organizerNames.get(String(listing.organizationId)) || null, confirmedCount: filled.get(String(listing._id)) || 0 })),
       signups: applications.filter(row => row.status !== 'Withdrawn').map(row => ({
         id: String(row._id), opportunityId: String(row.listingId), volunteerId: String(row.volunteerId), status: row.status,
         volunteer: names.get(String(row.volunteerId))?.name || req.actor.name,

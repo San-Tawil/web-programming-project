@@ -126,6 +126,8 @@ describe('dashboard MongoDB HTTP integration', { skip: !uri && 'Set DASHBOARD_TE
     }
   });
   test('reservations, duplicate/full checks, tenant protection and withdrawal persist', async () => {
+    const listings = (await request('dashboard', volunteer)).data.opportunities;
+    assert.equal(listings.find(item => item.id === String(openId)).organizer, 'Organizer');
     const created = (await request('applications', volunteer, 'POST', { listingId: String(openId) }, 201)).data;
     assert.equal(created.status, 'Reserved');
     await request('applications', volunteer, 'POST', { listingId: String(openId) }, 409);
