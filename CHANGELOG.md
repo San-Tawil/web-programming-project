@@ -18,6 +18,10 @@
 - Removed redundant login and signup links.
 - Replaced placeholder content with AidConnect-specific information.
 - Improved contact form design and validation feedback.
+- Removed the organization link from homepage listing cards.
+- Improved the layout of the homepage's How it works section.
+- Added JWT session expiration handling with automatic redirection to login and a warning message.
+- Tested session expiration and redirection.
 
 ## 2026-12-01 — Registration and listing management API
 
