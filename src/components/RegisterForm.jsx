@@ -8,7 +8,7 @@ import {
   isValidPhone,
   isValidWebsite,
   isValidPassword,
-} from "../util/validation.js";
+} from "../utils/validation.js";
 
 const emptyForm = {
   firstName: "",
