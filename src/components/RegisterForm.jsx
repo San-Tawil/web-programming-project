@@ -106,34 +106,29 @@ export default function RegisterForm({ role, children }) {
       return;
     }
 
-    const fields = event.currentTarget.elements;
     setSaving(true);
     try {
-      const account = await addAccount({
+      const { token, user } = await registerRequest({
         role,
         name: isOrganization
-          ? form.organizationName
+          ? form.organizationName.trim()
           : `${form.firstName.trim()} ${form.lastName.trim()}`,
-        email: form.email,
-        phone: phone.phone,
-        website: form.website,
+        email: form.email.trim(),
         password: form.password,
-        location: form.location,
-        contactName: form.contactName,
-        description: form.description,
-        cv: fields.namedItem("cv")?.files[0],
-        photo: fields.namedItem("photo")?.files[0],
+        phone: phone.phone,
+        website: form.website.trim(),
+        location: form.location.trim(),
+        contactName: form.contactName.trim(),
+        description: form.description.trim(),
       });
-      if (!account) {
-        setErrors({ email: "An account with this email already exists." });
-        return;
-      }
-      selectAccount(account);
-      navigate(`/${account.role}/dashboard`, { replace: true });
-    } catch {
-      setErrors({
-        form: "Your account could not be saved in this browser. Try again.",
-      });
+      selectAccount({ ...user, token });
+      navigate(`/${user.role}/dashboard`, { replace: true });
+    } catch (error) {
+      setErrors(
+        error.status === 409
+          ? { email: error.message }
+          : { form: error.message },
+      );
     } finally {
       setSaving(false);
     }
