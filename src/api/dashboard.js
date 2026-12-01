@@ -1,7 +1,7 @@
-const base = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+import { apiUrl } from './client.js';
 
 export async function dashboardRequest(path, { token, method = 'GET', body, signal } = {}) {
-  const response = await fetch(`${base}/api/${path}`, {
+  const response = await fetch(apiUrl(path), {
     method, signal,
     headers: { Accept: 'application/json', ...(body && { 'Content-Type': 'application/json' }), ...(token && { Authorization: `Bearer ${token}` }) },
     ...(body && { body: JSON.stringify(body) }),

@@ -67,7 +67,7 @@ function OpportunityCard({ opportunity, featured, shifts }) {
       </dl>
       {featured ? (
         <Link
-          to={`/opportunities/${opportunity.id}`}
+          to={`/${isShift && /^[a-f0-9]{24}$/i.test(opportunity.id) ? 'shifts' : 'opportunities'}/${opportunity.id}`}
           className="mt-4 inline-flex min-h-11 w-fit items-center font-semibold text-(--primary) underline underline-offset-4"
         >
           View details<span className="sr-only">: {title}</span>
@@ -78,7 +78,7 @@ function OpportunityCard({ opportunity, featured, shifts }) {
 
       {!featured && (
         <Link
-          to={`/opportunities/${opportunity.id}`}
+          to={`/${isShift && /^[a-f0-9]{24}$/i.test(opportunity.id) ? 'shifts' : 'opportunities'}/${opportunity.id}`}
           className="mt-4 inline-flex min-h-11 w-fit items-center font-semibold text-(--primary) underline underline-offset-4"
         >
           View details<span className="sr-only">: {title}</span>
