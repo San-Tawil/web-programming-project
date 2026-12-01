@@ -22,8 +22,6 @@ const emptyForm = {
   password: "",
   confirmPassword: "",
 };
-const uploadClasses =
-  "min-w-0 cursor-pointer text-sm text-(--muted) file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-(--nav-panel) file:px-3 file:py-2 file:font-semibold file:text-(--primary) hover:file:bg-(--line)";
 
 function validate(
   form,
@@ -290,36 +288,7 @@ export default function RegisterForm({ role, children }) {
         onChange={handleChange}
         error={errors.confirmPassword}
       />
-      {role === "volunteer" && (
-        <>
-          <div className="grid min-w-0 gap-1">
-            <FormField
-              label="CV (optional)"
-              name="cv"
-              type="file"
-              accept=".pdf,.doc,.docx"
-              className={uploadClasses}
-              aria-describedby="cv-formats"
-            />
-            <p id="cv-formats" className="m-0 text-xs text-(--muted)">
-              PDF, DOC, or DOCX
-            </p>
-          </div>
-          <div className="grid min-w-0 gap-1">
-            <FormField
-              label="Profile photo (optional)"
-              name="photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className={uploadClasses}
-              aria-describedby="photo-formats"
-            />
-            <p id="photo-formats" className="m-0 text-xs text-(--muted)">
-              JPG, PNG, or WebP
-            </p>
-          </div>
-        </>
-      )}
+
       {errors.form && (
         <p
           role="alert"
