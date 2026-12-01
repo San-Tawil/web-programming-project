@@ -72,6 +72,9 @@ router.post('/register', async (req, res, next) => {
         if (!roles.includes(role)) return fail('Choose a valid account type.');
         if (!name || name.length > 100) return fail('Enter a valid name.');
         if (!isValidEmail(email)) return fail('Enter a valid email address.');
+        if (typeof password === 'string' && Buffer.byteLength(password, 'utf8') > 72) {
+            return fail('Password must be 72 bytes or fewer.');
+        }
         if (!isValidPassword(password)) {
             return fail('Use at least 8 characters, including a letter, a number, and a special character.');
         }
