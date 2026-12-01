@@ -1,3 +1,6 @@
+import bcrypt from 'bcrypt';
+import { db } from '../config/db.js';
+import { generateToken } from '../utils/auth.js';
 import express from 'express';
 import {
     isValidEmail, isValidPassword, isValidPhone, isValidWebsite
@@ -38,7 +41,20 @@ router.post('/register', async (req, res, next) => {
             }
         }
 
-        res.status(501).json({ message: 'Not implemented' }); // replaced in commit 3
+               const passwordHash = await bcrypt.hash(password, 12);
+        const user = {
+            name, email, passwordHash, role,
+            location, phone, website,
+            ...(role === 'organizations' && { contactName, description }),
+            createdAt: new Date(),
+        };
+        const result = await db.collection('users').insertOne(user);
+        const id = result.insertedId.toString();
+
+        res.status(201).json({
+            token: generateToken(id, role),
+            user: { id, name, email, role },
+        });
     } catch (error) {
         next(error);
     }
