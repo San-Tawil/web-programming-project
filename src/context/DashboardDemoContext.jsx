@@ -152,6 +152,12 @@ export function DashboardDemoProvider({ children }) {
         action.changes,
       );
     }
+    if (action.type === "closeOpportunity" || action.type === "cancelShift") {
+      return api.mutate(`listings/${action.opportunityId}/close`, "PATCH");
+    }
+    if (action.type === "deleteOpportunity") {
+      return api.mutate(`listings/${action.opportunityId}`, "DELETE");
+    }
     // Everything else is not connected to the API yet.
     return api.unsupported();
   }
